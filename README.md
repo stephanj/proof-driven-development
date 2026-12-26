@@ -242,7 +242,7 @@ The most important rule: **an agent cannot weaken the approved specification, ad
 | Add JML `assume` or `skipesc` | `check-freeze.py` |
 | Weaken or delete a Lean theorem | `check-freeze.py` |
 | Leave a `sorry` or add an axiom, even through metaprogramming | `check-axioms.py` allowlist |
-| Edit a verification script, workflow or build file | `check-freeze.py` |
+| Edit a verification script, workflow or build file | `check-freeze.py`, except plain version numbers of dependencies and actions |
 | Remove a failing test, or re-approve the baseline | Code owner review only |
 
 [scripts/check-freeze.py](scripts/check-freeze.py) compares the current contracts, theorem statements and gate configuration with [verification/approved-baseline.json](verification/approved-baseline.json). Java code and proof bodies stay free to change. After a reviewed change, a human runs `python3 scripts/check-freeze.py --approve` and commits the resulting diff.

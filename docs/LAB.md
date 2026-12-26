@@ -113,7 +113,7 @@ Use these commands on a provisioned CI runner with trusted, version-recorded Mav
 
 ### Dependency updates
 
-Dependabot proposes Maven and GitHub Actions updates every Monday. `pom.xml` and the workflows are frozen, so the `java` check on these pull requests fails until a human reviews them. To accept one, check out its branch, run `python3 scripts/check-freeze.py --approve`, then commit and push the new baseline. Lean and OpenJML versions are updated by hand.
+Dependabot proposes Maven and GitHub Actions updates every Monday. The freeze ignores plain version numbers in `pom.xml` and the workflows, so these pull requests are judged by the other gates and by the person who merges them. That also means the freeze does not notice a downgrade: read the version changes before merging. Everything else in those files stays frozen, including thresholds, plugin settings, workflow steps, and any action referenced by a branch or commit instead of a version. Lean and OpenJML versions are updated by hand.
 
 ## Step 8 — Evaluate, then publish
 
