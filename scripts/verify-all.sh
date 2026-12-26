@@ -9,5 +9,6 @@ python3 scripts/check-freeze.py
 mvn -B clean verify
 mvn -B org.pitest:pitest-maven:mutationCoverage
 ./scripts/verify-lean.sh
+./scripts/verify-oracle.sh
 ./scripts/verify-jml.sh
 echo "All configured gates completed; review reports and proof assumptions before release."

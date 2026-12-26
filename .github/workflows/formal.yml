@@ -39,11 +39,12 @@ jobs:
           openjml_exec="$(find "$dest" -type f -name openjml -print -quit)"
           test -x "$openjml_exec"
           dirname "$openjml_exec" >> "$GITHUB_PATH"
-      - name: Baseline and controlled defects
+      - name: Baseline, Lean oracle cross-check, and controlled defects
         run: |
           java -version
           lean --version
           openjml --version
+          ./scripts/verify-oracle.sh
           python3 scripts/experiments.py --require-formal
       - uses: actions/upload-artifact@v7
         if: always()
