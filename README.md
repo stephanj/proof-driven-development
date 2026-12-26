@@ -1,4 +1,4 @@
-# Proof-Driven Development
+# Proof-Driven Development (PDD)
 
 **An experiment with Java, Lean 4, OpenJML and agentic engineering, set in a fictional Devoxx ticket registration system.**
 
