@@ -336,6 +336,10 @@ Formal verification has traditionally involved specialist expertise and signific
 
 **Using .NET?** See [Applying the same approach to C# and .NET](docs/DOTNET.md), a proposed variant that has not been built here.
 
+## License
+
+[MIT + No Capture License (MITNC-1.1)](LICENSE): MIT-style permissions for everyone except AI labs whose conduct meets the exclusion criteria in Section 2. Because of that exclusion it is source-available, not OSI-approved open source.
+
 ## References
 
 - [Lean 4 documentation](https://lean-lang.org/doc/reference/latest/)
