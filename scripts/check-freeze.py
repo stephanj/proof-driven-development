@@ -108,6 +108,7 @@ def main():
     found = json.dumps(current(errors), indent=2, ensure_ascii=False) + "\n"
     if errors:
         print("\n".join(errors), file=sys.stderr)
+        print("REJECTED: escape hatch found", file=sys.stderr)
         return 1
     if args.approve:
         BASELINE.write_text(found)
@@ -117,7 +118,7 @@ def main():
     if found != approved:
         sys.stderr.writelines(difflib.unified_diff(approved.splitlines(True), found.splitlines(True),
                                                    "approved", "current"))
-        print("Frozen content changed. A human must review and approve it.", file=sys.stderr)
+        print("REJECTED: frozen content changed. A human must review and approve it.", file=sys.stderr)
         return 1
     print("PASS: specification, contracts, theorem statements and gates match the approved baseline")
     return 0

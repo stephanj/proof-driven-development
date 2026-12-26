@@ -20,7 +20,8 @@ def main():
     problems = [f"No axiom report for required theorem {name}" for name in sorted(required - used.keys())]
     problems += [f"{name} uses unapproved axioms: {', '.join(sorted(axioms - ALLOWED))}"
                  for name, axioms in sorted(used.items()) if axioms - ALLOWED]
-    print("\n".join(problems), file=sys.stderr, end="\n" if problems else "")
+    for problem in problems:
+        print(f"REJECTED: {problem}", file=sys.stderr)
     return int(bool(problems) or not required)
 
 

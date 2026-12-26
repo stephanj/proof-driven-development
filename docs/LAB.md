@@ -82,7 +82,7 @@ Lean proves the Nat model of one reservation transition; OpenJML ESC checks `Tic
 python3 scripts/experiments.py --require-formal
 ```
 
-The runner makes a fresh disposable copy per experiment, changes exactly one implementation or model expression, preserves all contracts, runs three gates and writes honest results and input hashes to `reports/experiments.json`. A nonzero exit counts as FAIL only when it is a recognised rejection; anything else is ERROR. A tool missing or failed on the baseline makes that gate unavailable as evidence. Run without `--require-formal` to explore Java-only checks, but that is not full verification.
+The runner makes a fresh disposable copy per experiment, changes exactly one implementation or model expression, preserves all contracts, runs the gates and writes honest results and input hashes to `reports/experiments.json`. A nonzero exit counts as FAIL only when it is a recognised rejection; anything else is ERROR. A tool missing or failed on the baseline makes that gate unavailable as evidence. Run without `--require-formal` to explore Java-only checks, but that is not full verification.
 
 Expected outcomes (hypotheses; inspect evidence):
 
@@ -93,6 +93,10 @@ Expected outcomes (hypotheses; inspect evidence):
 | Overbook only at full capacity 123,456,789 | pass (deliberate sample gap) | pass (unchanged model) | fail |
 | Always reject reservations | fail | pass (unchanged model) | fail |
 | Modify only the Lean model to always increment | pass (unchanged Java) | fail | pass (unchanged Java) |
+
+The runner also checks the specification freeze for each defect. It accepts the three Java defects, because they leave the contracts intact, and rejects the changed Lean model.
+
+Seven `attack-*` experiments then weaken the specification or the checker instead of the code, and `honest-new-proof` is a control that must pass. See "Attacking the specification" in the README for the expected outcomes. The freeze results need only Python, so they also run in the Java workflow.
 
 The decisive case is the isolated, legal-input defect outside the test sample. It cannot be caught merely by checking that an unrelated Lean model still has proofs. OpenJML is the separate implementation-level gate. A negative tool exit must also be inspected: timeout or unrelated tooling errors are not evidence of a rejected theorem.
 

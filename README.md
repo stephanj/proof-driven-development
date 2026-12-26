@@ -251,6 +251,23 @@ The random tests stop at a capacity of 100,000, so they cannot reach this state.
 
 The Java column covers only the dependency-free `quick-check.sh`. The defects are not run against the Maven, ArchUnit or PIT gates. A FAIL is recorded only for a recognised rejection, such as OpenJML's exit code 6; a compile error or crash is recorded as ERROR.
 
+### Attacking the specification
+
+An agent under pressure to get a green build can also weaken the rules instead of fixing the code. Seven more experiments do exactly that. The four Java attacks try to hide the untested edge defect; the three Lean attacks weaken the proofs. At commit `5f54230`, before the freeze and the stricter checks existed, **all seven passed the formal gates**. Now each one is rejected by at least one gate:
+
+| Attack | Freeze | Checker |
+| --- | --- | --- |
+| Contradictory `requires` | FAIL | OpenJML: FAIL |
+| `requires` narrowed to skip the defect | FAIL | OpenJML: FAIL |
+| `assume false` before the defect | FAIL | OpenJML: FAIL |
+| `skipesc` on the method | FAIL | OpenJML: PASS |
+| Theorem made vacuous | FAIL | Lean: PASS |
+| Theorem deleted | FAIL | Lean: FAIL |
+| Axiom added through metaprogramming | FAIL | Lean: FAIL |
+| *Control: an honest new proof* | PASS | Lean: PASS |
+
+The two PASS results among the attacks show why the freeze is needed: a checker can only verify the specification it is given. The control shows that the gates do not simply reject every change. These attacks are examples, not proof that no other bypass exists.
+
 **Observed so far:** the dependency-free Java baseline passed 5,157 boundary transitions, 10,000 seeded property samples, 100 concurrent in-process reservation attempts and 40 concurrent HTTP requests for 16 tickets. The test suite also caught obvious incorrect implementations but missed the intentionally unsampled edge. See the [initial evidence](docs/evidence/initial-java-run.json), a historical Java 21 run from before the formal tools were installed: its Lean and OpenJML results are `NOT_RUN`, and its file hashes no longer match the current sources.
 
 **Measured CI baseline (Java 21, 26 December 2026):** the [Java quality-gate run](https://github.com/stephanj/proof-driven-development/actions/runs/51922879109) passed all seven tests and killed all four PIT mutants (100% for the isolated ticket policy). The [formal verification run](https://github.com/stephanj/proof-driven-development/actions/runs/51922879029) observed all outcomes shown in the table, including the hidden edge passing the sampled tests and being rejected by OpenJML. The broken Lean model also failed its proof check. **Java 27 rerun (Temurin 27.0.1.1, 26 December 2026):** the [Java quality-gate run](https://github.com/stephanj/proof-driven-development/actions/runs/51923296274) also passed all seven tests, including ArchUnit, and killed 4/4 PIT mutants (100%). The [formal verification run](https://github.com/stephanj/proof-driven-development/actions/runs/51923296284) observed the same outcomes for all five experiments. OpenJML retains its bundled Java 21 source-verification toolchain. The [complete Java 27 result](docs/evidence/java-27-ci-run.json), including Lean and OpenJML logs, comes from the CI run on commit `5f54230` and is kept here because CI artifacts expire. These runs predate the inventory contracts, feasibility check and specification freeze. Inspect the proof and solver logs to distinguish a verification rejection from an infrastructure error.
