@@ -15,14 +15,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '27'
-      - name: Install pinned Lean release
+      - name: Install checksum-verified Lean release
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/lean"
-          curl --fail --location --retry 3 -o "$RUNNER_TEMP/lean/lean.tar.zst" 'https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst'
-          tar --zstd -xf "$RUNNER_TEMP/lean/lean.tar.zst" -C "$RUNNER_TEMP/lean"
-          lean_exec="$(find "$RUNNER_TEMP/lean" -type f -path '*/bin/lean' -print -quit)"
+          dest="$RUNNER_TEMP/lean"
+          mkdir -p "$dest"
+          curl --fail --location --retry 3 -o "$dest/lean.tar.zst" 'https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst'
+          echo '6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe  lean.tar.zst' | (cd "$dest" && sha256sum --check)
+          tar --zstd -xf "$dest/lean.tar.zst" -C "$dest"
+          lean_exec="$(find "$dest" -type f -path '*/bin/lean' -print -quit)"
           test -x "$lean_exec"
           dirname "$lean_exec" >> "$GITHUB_PATH"
       - name: Install checksum-verified OpenJML release

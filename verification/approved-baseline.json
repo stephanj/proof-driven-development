@@ -28,8 +28,8 @@
   ],
   "sha256": {
     ".github/CODEOWNERS": "f1672cb193476b746565e55842182160cfbc699aab98edfeb9b54924a8ec6939",
-    ".github/dependabot.yml": "a73b81f5c557f825bd7dfd9718b91307c7e57f4ec256122ac9be606b418eaf1c",
-    ".github/workflows/formal.yml": "5ed2f973931a0b55193e2499eb394ddb5df86e3eb91e8b1cbee0c2166c220e83",
+    ".github/dependabot.yml": "e8e5d4f0784adb099f311e61c02fa7b47d42da684cd0792be40fa4206478ef75",
+    ".github/workflows/formal.yml": "7ce8f82e6d67bc1cc02d0b6c8a8a516642b70ced69092fb66e8a1688415c9213",
     ".github/workflows/java.yml": "fa508b526e9edd2bbd361efad267eb66e9ba03081375f3d136e5fe42434fd2d6",
     "config/checkstyle.xml": "b46a45991ee2bc80d1b655673823507ae6e2caec2955c59a875ccb9f12d1e3c9",
     "docs/SPEC.md": "acab028b39df51c3cc13b0444e7414df9ebc69cb75588fc7298568603287919d",
