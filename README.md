@@ -1,5 +1,12 @@
 # Proof-Driven Development (PDD)
 
+[![Java quality gates](https://github.com/stephanj/proof-driven-development/actions/workflows/java.yml/badge.svg?branch=master)](https://github.com/stephanj/proof-driven-development/actions/workflows/java.yml)
+[![Formal verification](https://github.com/stephanj/proof-driven-development/actions/workflows/formal.yml/badge.svg?branch=master)](https://github.com/stephanj/proof-driven-development/actions/workflows/formal.yml)
+[![Java 27](https://img.shields.io/badge/Java-27-orange.svg)](docs/adr/0002-java-27-toolchain.md)
+[![Lean 4.19.0](https://img.shields.io/badge/Lean-4.19.0-blue.svg)](lean-toolchain)
+[![OpenJML 21.0.29](https://img.shields.io/badge/OpenJML-21.0.29-blue.svg)](scripts/verify-jml.sh)
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](LICENSE)
+
 **An experiment with Java, Lean 4, OpenJML and agentic engineering, set in a fictional Devoxx ticket registration system.**
 
 What if AI coding agents had to provide independently checkable evidence that the critical properties of their software satisfy our requirements?
