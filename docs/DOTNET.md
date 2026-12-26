@@ -33,23 +33,7 @@ The same approved REQ-001 through REQ-003 apply for every valid input: `0 <= reg
 
 LeanCIL offers a different implementation-level verification route than the Java experiment. It extracts the compiled Common Intermediate Language (CIL) instructions from a .NET assembly, translates supported instructions to an explicit semantics in Lean, and checks the requested method property with the Lean kernel.
 
-```mermaid
-%%{init: {"flowchart": {"htmlLabels": false, "nodeSpacing": 25, "rankSpacing": 35}}}%%
-flowchart TD
-    S["Approved<br/>requirements"] --> P["Formal<br/>Lean contract"]
-    S --> C["C# source"]
-    C --> A["Compiled CIL<br/>assembly"]
-    A --> E["LeanCIL<br/>extraction"]
-    E --> M["Lean model<br/>of CIL"]
-    P --> V["Lean kernel<br/>proof check"]
-    M --> V
-    A --> T[".NET tests<br/>quality gates"]
-    V --> R["verified.json<br/>proof evidence"]
-    R --> H["Traceability<br/>and review"]
-    T --> H
-    classDef pdd fill:#146b5d,stroke:#41d6a5,color:#ffffff,stroke-width:2px;
-    class P,E,M,V,R pdd;
-```
+![Approved requirements lead to a Lean contract and C# source. LeanCIL extracts a Lean model from the compiled assembly, the Lean kernel checks the proof, and the result joins the .NET test results in a traceability review.](diagrams/dotnet-leancil.svg)
 
 The colored nodes are the supplementary PDD verification steps. C# and .NET teams retain their established software quality practices.
 

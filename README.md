@@ -1,4 +1,11 @@
-# Proof-Driven Development
+# Proof-Driven Development (PDD)
+
+[![Java quality gates](https://github.com/stephanj/proof-driven-development/actions/workflows/java.yml/badge.svg?branch=master)](https://github.com/stephanj/proof-driven-development/actions/workflows/java.yml)
+[![Formal verification](https://github.com/stephanj/proof-driven-development/actions/workflows/formal.yml/badge.svg?branch=master)](https://github.com/stephanj/proof-driven-development/actions/workflows/formal.yml)
+[![Java 27](https://img.shields.io/badge/Java-27-orange.svg)](docs/adr/0002-java-27-toolchain.md)
+[![Lean 4.19.0](https://img.shields.io/badge/Lean-4.19.0-blue.svg)](lean-toolchain)
+[![OpenJML 21.0.29](https://img.shields.io/badge/OpenJML-21.0.29-blue.svg)](scripts/verify-jml.sh)
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](LICENSE)
 
 **An experiment with Java, Lean 4, OpenJML and agentic engineering, set in a fictional Devoxx ticket registration system.**
 
@@ -36,27 +43,7 @@ The application is intentionally pure/in-memory at the policy boundary, bound to
 
 Traditional quality engineering starts with requirements, specifications, architecture and testable acceptance criteria. The proposal is to formalize critical, suitable properties **before** implementation, while retaining all traditional quality gates.
 
-```mermaid
-%%{init: {"flowchart": {"htmlLabels": false, "nodeSpacing": 25, "rankSpacing": 35}}}%%
-flowchart TD
-    R["Business and<br/>regulatory<br/>requirements"] --> S["Approved spec<br/>SPEC.md"]
-    S --> B["Backlog tasks<br/>Acceptance<br/>criteria"]
-    S --> A["Architecture<br/>decisions<br/>ADRs"]
-    S --> F["Formal rules<br/>Lean + JML"]
-    B --> I["Java<br/>implementation<br/>agent"]
-    A --> I
-    F --> I
-    F --> P["Proof agent"]
-    I --> Q["Traditional<br/>quality gates"]
-    I --> V["OpenJML<br/>Java checks"]
-    P --> L["Lean kernel<br/>model proofs"]
-    Q --> E["Release<br/>evidence"]
-    V --> E
-    L --> E
-    E --> H["Human review<br/>and release"]
-    classDef pdd fill:#146b5d,stroke:#41d6a5,color:#ffffff,stroke-width:2px;
-    class F,P,V,L pdd;
-```
+![Requirements lead to an approved spec, then backlog tasks, architecture decisions and formal rules. The Java implementation passes traditional quality gates and OpenJML checks, a proof agent produces Lean kernel proofs, and all results form the release evidence for human review.](docs/diagrams/sdd-pdd-workflow.svg)
 
 **Diagram key:** colored nodes indicate the additional PDD formal verification steps (Lean, JML and OpenJML). Other nodes remain part of the existing SDD and quality workflow.
 
@@ -78,15 +65,7 @@ Imagine a fictional Devoxx event with a maximum capacity of 2,700 attendees. Our
 
 The full specification and assumptions live in [docs/SPEC.md](docs/SPEC.md). REQ-001 through REQ-003 are the properties selected for formal verification in this lab. The Java contract on the inventory constructor also covers REQ-007. The others have conventional quality gates.
 
-```mermaid
-stateDiagram-v2
-    state "Sold out" as SoldOut
-    [*] --> Available: cap > count
-    Available --> Available: reserve / +1
-    Available --> SoldOut: last seat / +1
-    SoldOut --> SoldOut: reserve / deny
-    [*] --> SoldOut: cap = 0
-```
+![Ticket states: Available accepts reservations until the last seat makes the event sold out. Sold out denies every reservation. Zero capacity starts as sold out.](docs/diagrams/reservation-states.svg)
 
 The deliberately modest architecture is a Java 27 HTTP service with a synchronized in-memory ticket inventory and an isolated, pure reservation policy. The HTTP API is executable, including concurrent requests.
 
@@ -128,21 +107,7 @@ public static int reserve(int registered, int capacity) {
 }
 ```
 
-```mermaid
-%%{init: {"flowchart": {"htmlLabels": false, "nodeSpacing": 25, "rankSpacing": 35}}}%%
-flowchart TD
-    S["Approved<br/>requirements"] --> M["Lean model<br/>and theorems"]
-    S --> C["JML contracts"]
-    M --> K["Lean kernel"]
-    C --> O["OpenJML ESC"]
-    J["Java source"] --> O
-    K --> P["Model proof<br/>evidence"]
-    O --> I["Java contract<br/>evidence"]
-    P --> R["Traceability<br/>review"]
-    I --> R
-    classDef pdd fill:#146b5d,stroke:#41d6a5,color:#ffffff,stroke-width:2px;
-    class M,C,K,O,P,I pdd;
-```
+![Approved requirements lead to a Lean model checked by the Lean kernel and to JML contracts checked against the Java source by OpenJML. Both kinds of evidence meet in a traceability review.](docs/diagrams/lean-and-openjml.svg)
 
 The two formal layers are complementary: Lean checks proofs about the mathematical model; OpenJML checks the Java source contracts. The correspondence between the two contracts is reviewed by humans in this lab, not mechanically proved. Neither checker proves the whole JVM, HTTP server or production database concurrency. The application builds and runs on Java 27; the pinned OpenJML 21.x release uses its own bundled Java 21 toolchain, so the isolated policy intentionally stays Java 21 source-compatible. This is Java source-contract verification, not verification of Java 27 bytecode or features.
 
@@ -198,25 +163,7 @@ Proofs are **additional quality gates**, not an excuse to abandon rigorous softw
 | Additional security gates | OpenGrep, Gitleaks, Trivy | Proposed extension; not implemented |
 | Performance and browser testing | Gatling, Playwright | Proposed extension; no browser application in this lab |
 
-```mermaid
-%%{init: {"flowchart": {"htmlLabels": false, "nodeSpacing": 25, "rankSpacing": 35}}}%%
-flowchart TD
-    C["Code, contracts<br/>and tests"] --> S["Lint and<br/>static<br/>analysis"]
-    C --> Z["Specification<br/>freeze"]
-    C --> T["Unit, property,<br/>integration<br/>and E2E tests"]
-    S --> A["Architecture<br/>and concurrency<br/>tests"]
-    T --> M["Mutation<br/>analysis"]
-    C --> F["Lean model<br/>OpenJML<br/>contracts"]
-    A --> G{"All gates<br/>pass?"}
-    M --> G
-    F --> G
-    Z --> G
-    G -- "No" --> X["Investigate<br/>fix and re-run"]
-    X --> C
-    G -- "Yes" --> E["Retain evidence<br/>and review"]
-    classDef pdd fill:#146b5d,stroke:#41d6a5,color:#ffffff,stroke-width:2px;
-    class F,Z pdd;
-```
+![Code, contracts and tests pass through static analysis, tests, mutation analysis, formal verification and the specification freeze. If all gates pass, evidence is retained and reviewed; otherwise investigate, fix and re-run.](docs/diagrams/quality-pipeline.svg)
 
 Testing detects concrete failures. Mutation testing assesses how effectively tests detect generated mutants. Deductive verification can establish a property across its specified input domain, subject to the model, assumptions and trusted verification tools.
 
@@ -258,23 +205,7 @@ This repository contains illustrative backlog task files and an ADR. It does not
 
 ## 7. A new agentic engineering pattern: the Proof-Driven Builder Loop
 
-```mermaid
-%%{init: {"flowchart": {"htmlLabels": false, "nodeSpacing": 25, "rankSpacing": 35}}}%%
-flowchart TD
-    H["Human approves<br/>spec and<br/>contracts"] --> I["Java<br/>coding agent"]
-    H --> P["Verification<br/>proof agent"]
-    I --> Q["Test and<br/>analyse"]
-    P --> V["Independent<br/>verification"]
-    Q --> D{"Required<br/>evidence<br/>satisfied?"}
-    V --> D
-    D -- "No" --> R["Diagnose<br/>refine code<br/>or proof"]
-    R --> I
-    R --> P
-    D -- "Yes" --> E["Reviewed<br/>release<br/>evidence"]
-    R -. "Spec change?" .-> H
-    classDef pdd fill:#146b5d,stroke:#41d6a5,color:#ffffff,stroke-width:2px;
-    class P,V pdd;
-```
+![A human approves the spec and contracts. A Java coding agent and a proof agent work in parallel, their results are tested and independently verified, and missing evidence loops back to refine code or proof. A spec change returns to the human.](docs/diagrams/builder-loop.svg)
 
 The most important rule: **an agent cannot weaken the approved specification, admit unfinished proofs, disable quality gates or remove a failing test merely to get a green build.**
 

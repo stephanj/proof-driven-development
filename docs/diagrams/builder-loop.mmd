@@ -1,0 +1,15 @@
+%%{init: {"flowchart": {"htmlLabels": false, "nodeSpacing": 25, "rankSpacing": 35}}}%%
+flowchart TD
+    H["Human approves<br/>spec and<br/>contracts"] --> I["Java<br/>coding agent"]
+    H --> P["Verification<br/>proof agent"]
+    I --> Q["Test and<br/>analyse"]
+    P --> V["Independent<br/>verification"]
+    Q --> D{"Required<br/>evidence<br/>satisfied?"}
+    V --> D
+    D -- "No" --> R["Diagnose<br/>refine code<br/>or proof"]
+    R --> I
+    R --> P
+    D -- "Yes" --> E["Reviewed<br/>release<br/>evidence"]
+    R -. "Spec change?" .-> H
+    classDef pdd fill:#146b5d,stroke:#41d6a5,color:#ffffff,stroke-width:2px;
+    class P,V pdd;

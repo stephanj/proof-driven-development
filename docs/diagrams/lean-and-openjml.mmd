@@ -1,0 +1,13 @@
+%%{init: {"flowchart": {"htmlLabels": false, "nodeSpacing": 25, "rankSpacing": 35}}}%%
+flowchart TD
+    S["Approved<br/>requirements"] --> M["Lean model<br/>and theorems"]
+    S --> C["JML contracts"]
+    M --> K["Lean kernel"]
+    C --> O["OpenJML ESC"]
+    J["Java source"] --> O
+    K --> P["Model proof<br/>evidence"]
+    O --> I["Java contract<br/>evidence"]
+    P --> R["Traceability<br/>review"]
+    I --> R
+    classDef pdd fill:#146b5d,stroke:#41d6a5,color:#ffffff,stroke-width:2px;
+    class M,C,K,O,P,I pdd;
