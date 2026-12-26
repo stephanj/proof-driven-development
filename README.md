@@ -244,7 +244,7 @@ return registered < capacity ? registered + 1 : registered;
 
 The current finite test suite does not sample this state. The original OpenJML contract, however, requires that a sold-out event never changes its count. The experiment is designed to check whether the formal verifier rejects that defect independently.
 
-| Experiment (Java 21 CI baseline) | Java checks (observed) | Lean (observed) | OpenJML (observed) |
+| Experiment (Java 21 and 27 CI) | Java checks (observed) | Lean (observed) | OpenJML (observed) |
 | --- | --- | --- | --- |
 | Correct baseline | PASS | PASS | PASS |
 | Always increment, even sold out | FAIL | PASS (unchanged model) | FAIL |
@@ -254,7 +254,7 @@ The current finite test suite does not sample this state. The original OpenJML c
 
 **Observed so far:** the dependency-free Java baseline passed 5,157 boundary transitions, 10,000 seeded property samples, 100 concurrent in-process reservation attempts and 40 concurrent HTTP requests for 16 tickets. The test suite also caught obvious incorrect implementations but missed the intentionally unsampled edge. See the [initial evidence](docs/evidence/initial-java-run.json).
 
-**Measured CI baseline (Java 21, 26 December 2026):** the [Java quality-gate run](https://github.com/stephanj/proof-driven-development/actions/runs/51922879109) passed all seven tests and killed all four PIT mutants (100% for the isolated ticket policy). The [formal verification run](https://github.com/stephanj/proof-driven-development/actions/runs/51922879029) observed all outcomes shown in the table, including the hidden edge passing the sampled tests and being rejected by OpenJML. The broken Lean model also failed its proof check. These are historical Java 21 results; the Java 27 build and checker outcomes are verified separately by the current CI workflows. Inspect the proof and solver logs to distinguish a verification rejection from an infrastructure error.
+**Measured CI baseline (Java 21, 26 December 2026):** the [Java quality-gate run](https://github.com/stephanj/proof-driven-development/actions/runs/51922879109) passed all seven tests and killed all four PIT mutants (100% for the isolated ticket policy). The [formal verification run](https://github.com/stephanj/proof-driven-development/actions/runs/51922879029) observed all outcomes shown in the table, including the hidden edge passing the sampled tests and being rejected by OpenJML. The broken Lean model also failed its proof check. **Java 27 rerun (Temurin 27.0.1.1, 26 December 2026):** the [Java quality-gate run](https://github.com/stephanj/proof-driven-development/actions/runs/51923296274) also passed all seven tests, including ArchUnit, and killed 4/4 PIT mutants (100%). The [formal verification run](https://github.com/stephanj/proof-driven-development/actions/runs/51923296284) observed the same outcomes for all five experiments. OpenJML retains its bundled Java 21 source-verification toolchain. Inspect the proof and solver logs to distinguish a verification rejection from an infrastructure error.
 
 This engineered test case demonstrates the distinction between finite testing and formal contract coverage; it is not statistical proof that formal verification always outperforms tests. Once we know the counterexample, it belongs in the regression suite too.
 
