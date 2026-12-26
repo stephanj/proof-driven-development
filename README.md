@@ -86,6 +86,15 @@ theorem no_overbooking (registered capacity : Nat)
 
 The repository additionally defines theorems for accepting a valid reservation, remaining unchanged when sold out, and never decreasing the count. The theorem statements establish both safety and useful behavior: a model that denies every reservation is not correct just because it never overbooks.
 
+Those theorems describe a single reservation. The next one covers any number of them:
+
+```lean
+theorem registered_after_attempts (capacity attempts : Nat) :
+    registeredAfter capacity attempts = min attempts capacity
+```
+
+Starting from an empty event, after any number of attempts the count is exactly the smaller of the attempts and the capacity. No seat is oversold, and none stays empty while requests are refused. The proof is by induction, so it holds for every sequence length and not only the lengths a test tries. It assumes the attempts happen one after another; REQ-004 and its concurrency tests cover whether the Java code ensures that.
+
 See [verification/TicketCapacity.lean](verification/TicketCapacity.lean).
 
 ## 3. Connecting Lean to actual Java code
@@ -109,7 +118,7 @@ public static int reserve(int registered, int capacity) {
 
 ![Approved requirements lead to a Lean model checked by the Lean kernel and to JML contracts checked against the Java source by OpenJML. Both kinds of evidence meet in a traceability review.](docs/diagrams/lean-and-openjml.svg)
 
-The two formal layers are complementary: Lean checks proofs about the mathematical model; OpenJML checks the Java source contracts. The correspondence between the two contracts is reviewed by humans in this lab, not mechanically proved. Neither checker proves the whole JVM, HTTP server or production database concurrency. The application builds and runs on Java 27; the pinned OpenJML 21.x release uses its own bundled Java 21 toolchain, so the isolated policy intentionally stays Java 21 source-compatible. This is Java source-contract verification, not verification of Java 27 bytecode or features.
+The two formal layers are complementary: Lean checks proofs about the mathematical model, including whole sequences of reservations; OpenJML checks the Java source contracts one method call at a time. The correspondence between the two contracts is reviewed by humans in this lab, not mechanically proved. Neither checker proves the whole JVM, HTTP server or production database concurrency. The application builds and runs on Java 27; the pinned OpenJML 21.x release uses its own bundled Java 21 toolchain, so the isolated policy intentionally stays Java 21 source-compatible. This is Java source-contract verification, not verification of Java 27 bytecode or features.
 
 ### Verifying the caller too
 
@@ -167,15 +176,31 @@ Proofs are **additional quality gates**, not an excuse to abandon rigorous softw
 
 Testing detects concrete failures. Mutation testing assesses how effectively tests detect generated mutants. Deductive verification can establish a property across its specified input domain, subject to the model, assumptions and trusted verification tools.
 
+### Non-functional requirements
+
+Proofs suit rules that must hold for every input. Performance, availability and similar qualities depend on hardware, load and configuration, so they need measurements instead. They belong in the same specification and traceability, but with a different kind of evidence:
+
+| Requirement type | Suitable evidence | Example for this service |
+| --- | --- | --- |
+| Functional rule | Proof, then tests | Never exceed capacity |
+| Performance | Load test with a threshold in CI, then production monitoring | 99% of reservations answered within an agreed time at an agreed load |
+| Observability, logic | Proof or tests | Accepted plus rejected attempts equals total attempts |
+| Observability, operation | Integration tests and alert drills | A sold-out event shows up on the dashboard |
+| Availability | Failure tests and production monitoring | The service recovers after a restart |
+
+A measurement holds for the conditions it was taken under, not for all inputs. The two kinds also interact: one lock per inventory keeps the proof simple but limits throughput, and a faster concurrent design would need stronger concurrency evidence.
+
+**This lab does not implement any non-functional gate yet.** It has no performance target, metrics or load test.
+
 ## 5. Requirements-to-compliance traceability
 
 Which requirements actually have evidence? We can connect each approved requirement with the backlog task, specification, implementation, theorems, tests and result for a particular commit.
 
 | Requirement | Lean | Java contract | Other evidence |
 | --- | --- | --- | --- |
-| REQ-001 | no_overbooking | Bounds, inventory invariant | Unit and property tests |
-| REQ-002 | accepts_when_available | Exact increment | Unit and property tests |
-| REQ-003 | sold_out_unchanged | Unchanged count | Unit and property tests |
+| REQ-001 | no_overbooking, registered_after_attempts | Bounds, inventory invariant | Unit and property tests |
+| REQ-002 | accepts_when_available, registered_after_attempts | Exact increment | Unit and property tests |
+| REQ-003 | sold_out_unchanged, registered_after_attempts | Unchanged count | Unit and property tests |
 | REQ-004 | Not proved | Not proved | Concurrency tests |
 | REQ-005 | Not proved | Not proved | HTTP E2E |
 | REQ-006 | Not proved | Not proved | ArchUnit |

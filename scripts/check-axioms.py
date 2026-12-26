@@ -16,7 +16,8 @@ def main():
     for name, axioms in re.findall(r"^'([^']+)' depends on axioms: \[([^\]]*)\]", output, re.M):
         used.setdefault(name, set()).update(a.strip() for a in axioms.split(","))
     with open(ROOT / "verification/traceability.csv", newline="") as file:
-        required = {row["lean_theorem"] for row in csv.DictReader(file)} - {"NOT_PROVED"}
+        required = {name for row in csv.DictReader(file)
+                    for name in row["lean_theorem"].split(";")} - {"NOT_PROVED"}
     problems = [f"No axiom report for required theorem {name}" for name in sorted(required - used.keys())]
     problems += [f"{name} uses unapproved axioms: {', '.join(sorted(axioms - ALLOWED))}"
                  for name, axioms in sorted(used.items()) if axioms - ALLOWED]

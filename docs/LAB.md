@@ -74,7 +74,7 @@ These are configured and version-pinned in Maven. Maven dependencies require acc
 ./scripts/verify-jml.sh
 ```
 
-Lean proves the Nat model of one reservation transition; OpenJML ESC checks `TicketPolicy` and its caller `TicketInventory` against JML, and rejects contradictory preconditions. **Lean does not verify Java bytecode here.** The contract mapping is human-reviewed, not itself mechanically proved. `check-axioms.py` fails if a theorem named in the traceability file is missing or depends on an axiom outside the allowlist. Neither checker proves the HTTP server or concurrency correctness here.
+Lean proves the Nat model of one reservation transition and, by induction, of any number of serialized attempts; OpenJML ESC checks `TicketPolicy` and its caller `TicketInventory` against JML, and rejects contradictory preconditions. **Lean does not verify Java bytecode here.** The contract mapping is human-reviewed, not itself mechanically proved. `check-axioms.py` fails if a theorem named in the traceability file is missing or depends on an axiom outside the allowlist. Neither checker proves the HTTP server or concurrency correctness here.
 
 ## Step 6 — Challenge the hypothesis
 
@@ -110,6 +110,10 @@ python3 scripts/experiments.py --require-formal
 ```
 
 Use these commands on a provisioned CI runner with trusted, version-recorded Maven/Lean/OpenJML installations. Both fail closed for missing formal tools. Separate hosted GitHub Actions workflows are included for Java and formal checks. The formal workflow provisions pinned Lean 4.19.0 and checksum-verified OpenJML 21.0.29 on Ubuntu 24.04, then runs the full controlled experiment. These workflows must complete successfully before claiming verification; branch protection still needs to require both checks and code owner review before merging. Without it, the freeze and `.github/CODEOWNERS` only make a weakened specification visible. Preserve reports, source hashes and commit SHA. Review proof and requirement changes independently.
+
+### Dependency updates
+
+Dependabot proposes Maven and GitHub Actions updates every Monday. `pom.xml` and the workflows are frozen, so the `java` check on these pull requests fails until a human reviews them. To accept one, check out its branch, run `python3 scripts/check-freeze.py --approve`, then commit and push the new baseline. Lean and OpenJML versions are updated by hand.
 
 ## Step 8 — Evaluate, then publish
 

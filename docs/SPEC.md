@@ -9,9 +9,9 @@ Capacity is immutable during the demonstration. The application stores one inven
 
 | ID | Normative requirement | Verification |
 | --- | --- | --- |
-| REQ-001 | One valid reservation transition shall result in 0 <= registered <= capacity. | Lean no_overbooking; JML bounds and inventory invariant; unit and property tests |
-| REQ-002 | If registered < capacity, the transition shall increment the count by exactly 1. | Lean accepts_when_available; JML increment; unit and property tests |
-| REQ-003 | If registered == capacity, the transition shall leave the count unchanged. | Lean sold_out_unchanged; JML unchanged; unit and property tests |
+| REQ-001 | One valid reservation transition shall result in 0 <= registered <= capacity. | Lean no_overbooking, registered_after_attempts; JML bounds and inventory invariant; unit and property tests |
+| REQ-002 | If registered < capacity, the transition shall increment the count by exactly 1. | Lean accepts_when_available, registered_after_attempts; JML increment; unit and property tests |
+| REQ-003 | If registered == capacity, the transition shall leave the count unchanged. | Lean sold_out_unchanged, registered_after_attempts; JML unchanged; unit and property tests |
 | REQ-004 | For a single JVM, concurrent reservation attempts must be serialized, with at most capacity accepted reservations. | synchronized inventory; concurrency test; HTTP tests |
 | REQ-005 | POST /tickets/reserve returns 201 when accepted or 409 when sold out; GET /tickets returns the current count and capacity as JSON. | HTTP end-to-end checks |
 | REQ-006 | The domain shall not depend on the application or HTTP packages; the application shall not depend on HTTP. | ArchUnit |
