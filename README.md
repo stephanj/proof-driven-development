@@ -38,7 +38,7 @@ flowchart TD
     class F,P,V,L pdd;
 ```
 
-**Diagram key:** teal nodes indicate the additional PDD formal verification steps (Lean, JML and OpenJML). Other nodes remain part of the existing SDD and quality workflow.
+**Diagram key:** colored nodes indicate the additional PDD formal verification steps (Lean, JML and OpenJML). Other nodes remain part of the existing SDD and quality workflow.
 
 A passing proof can only establish what was formalized, under its assumptions. A proof of the wrong requirement is still a proof of the wrong thing. The approved requirements and constraints must therefore remain independent of agent-generated implementation and proof work.
 
