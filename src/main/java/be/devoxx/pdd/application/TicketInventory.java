@@ -4,9 +4,17 @@ import be.devoxx.pdd.domain.TicketPolicy;
 
 /** In-memory inventory for ONE JVM. Monitor serializes read/decide/write. */
 public final class TicketInventory {
-    private final int capacity;
-    private int registered;
+    private /*@ spec_public @*/ final int capacity;
+    private /*@ spec_public @*/ int registered;
+    //@ public invariant 0 <= registered && registered <= capacity;
 
+    /*@ public normal_behavior
+      @ requires capacity >= 0;
+      @ ensures this.capacity == capacity && registered == 0;
+      @ also public exceptional_behavior
+      @ requires capacity < 0;
+      @ signals_only IllegalArgumentException;
+      @*/
     public TicketInventory(int capacity) {
         if (capacity < 0) {
             throw new IllegalArgumentException("capacity must be nonnegative");
@@ -14,6 +22,12 @@ public final class TicketInventory {
         this.capacity = capacity;
     }
 
+    /*@ public normal_behavior
+      @ assignable registered;
+      @ ensures \old(registered) < capacity ==> registered == \old(registered) + 1;
+      @ ensures \result.accepted <==> \old(registered) < capacity;
+      @ ensures \old(registered) == capacity ==> registered == \old(registered);
+      @*/
     public synchronized Reservation reserve() {
         int previous = registered;
         registered = TicketPolicy.reserve(registered, capacity);

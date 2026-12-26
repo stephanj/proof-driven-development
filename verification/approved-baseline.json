@@ -1,0 +1,44 @@
+{
+  "jml_contracts": {
+    "src/main/java/be/devoxx/pdd/application/TicketInventory.java": [
+      "/*@ spec_public @*/ => final int capacity",
+      "/*@ spec_public @*/ => int registered",
+      "//@ public invariant 0 <= registered && registered <= capacity; => public TicketInventory(int capacity)",
+      "/*@ public normal_behavior @ requires capacity >= 0; @ ensures this.capacity == capacity && registered == 0; @ also public exceptional_behavior @ requires capacity < 0; @ signals_only IllegalArgumentException; @*/ => public TicketInventory(int capacity)",
+      "/*@ public normal_behavior @ assignable registered; @ ensures \\old(registered) < capacity ==> registered == \\old(registered) + 1; @ ensures \\result.accepted <==> \\old(registered) < capacity; @ ensures \\old(registered) == capacity ==> registered == \\old(registered); @*/ => public synchronized Reservation reserve()"
+    ],
+    "src/main/java/be/devoxx/pdd/domain/TicketPolicy.java": [
+      "/*@ public normal_behavior @ requires 0 <= registered && registered <= capacity; @ assignable \\nothing; @ ensures 0 <= \\result && \\result <= capacity; @ ensures registered < capacity ==> \\result == registered + 1; @ ensures registered == capacity ==> \\result == registered; @*/ => public static int reserve(int registered, int capacity)"
+    ]
+  },
+  "lean_statements": [
+    "import Lean",
+    "def reserve (registered capacity : Nat) : Nat := if registered < capacity then registered + 1 else registered",
+    "theorem no_overbooking (registered capacity : Nat) (h : registered ≤ capacity) : reserve registered capacity ≤ capacity",
+    "theorem accepts_when_available (registered capacity : Nat) (h : registered < capacity) : reserve registered capacity = registered + 1",
+    "theorem sold_out_unchanged (capacity : Nat) : reserve capacity capacity = capacity",
+    "theorem monotonic (registered capacity : Nat) : registered ≤ reserve registered capacity",
+    "#print axioms no_overbooking",
+    "#print axioms accepts_when_available",
+    "#print axioms sold_out_unchanged",
+    "#print axioms monotonic"
+  ],
+  "sha256": {
+    ".github/CODEOWNERS": "f1672cb193476b746565e55842182160cfbc699aab98edfeb9b54924a8ec6939",
+    ".github/workflows/formal.yml": "5ed2f973931a0b55193e2499eb394ddb5df86e3eb91e8b1cbee0c2166c220e83",
+    ".github/workflows/java.yml": "fa508b526e9edd2bbd361efad267eb66e9ba03081375f3d136e5fe42434fd2d6",
+    "config/checkstyle.xml": "b46a45991ee2bc80d1b655673823507ae6e2caec2955c59a875ccb9f12d1e3c9",
+    "docs/SPEC.md": "6b8f092bd4b78091d3670f1cc9413b9385766c5bc734f4f874d7ce2a28df4661",
+    "lean-toolchain": "55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea",
+    "pom.xml": "42169bde837d8b26081c17214ce951169856cb0445614052153fbc270fd72014",
+    "scripts/check-axioms.py": "af177c9630850c43ecbec5940021a7dfb71a96c98ee67aa056b99cdf0a0cba43",
+    "scripts/check-freeze.py": "c643ac319b7905e4f84fab41d367973c6d1366f88491bb7ccd586fe1792d30e0",
+    "scripts/experiments.py": "32ff635bcb226f9f5a358a121d5b536f1312fa67bba51804d44e594d352f29d7",
+    "scripts/quick-check.sh": "a8de940047bbb313e8eba2779accc1d92f7c4303852921666a2de6df8fa9c2ba",
+    "scripts/serve.sh": "24ec53064e00fadc8a41af2424f1ea1fd5afd104123db76690365b1db5a8cf52",
+    "scripts/verify-all.sh": "4dafb34b157e2adb76bdb32347caeb418fe79b77d987a2a582e4ceb57c507164",
+    "scripts/verify-jml.sh": "a2851a05fdbaa4d68c491ee0d38f54324398e677bb460e3bd6abb48e75d8b399",
+    "scripts/verify-lean.sh": "7e1537a53f43ebce7647b6d47c747f0cb270438cc41c622954fb7e3106b28a25",
+    "verification/traceability.csv": "5f42b0619c08f11c7deb7c9c5deca56f1198fe89ee3104248cb59074695cf0e7"
+  }
+}

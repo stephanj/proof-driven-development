@@ -1,0 +1,153 @@
+{
+  "timestamp": "2026-12-26T08:45:59.988487+00:00",
+  "input_sha256": {
+    "config/checkstyle.xml": "b46a45991ee2bc80d1b655673823507ae6e2caec2955c59a875ccb9f12d1e3c9",
+    "docs/LAB.md": "05cb23496b9c806caa6fc644c2f06a6da14e4a290e25afe6e262592e22db2925",
+    "docs/SPEC.md": "d220928b8eec19ea159eb7dc916423575c9936b689f52817ea9146cf47e8ae2b",
+    "docs/adr/0001-domain-and-concurrency.md": "c89afa9eaf678334f1184d61e9fcaa2c0b863461584e44d746f6edc11a169f1f",
+    "docs/adr/0002-java-27-toolchain.md": "7538d49bf62e2fe61c04fe3bea15a4a524280ab0bf9f7697e65ec42e68da5e6f",
+    "docs/evidence/initial-java-run.json": "a34280cd6b35789d5a5969ba980dffbd73c787a1ea2dc28f521e011e7ed9d3c8",
+    "scripts/experiments.py": "dfbe2d9d4ca4ca9a42cd8aaa6292cfdf37601f5a57276de111af22bf88aa9fd1",
+    "scripts/quick-check.sh": "a8de940047bbb313e8eba2779accc1d92f7c4303852921666a2de6df8fa9c2ba",
+    "scripts/serve.sh": "24ec53064e00fadc8a41af2424f1ea1fd5afd104123db76690365b1db5a8cf52",
+    "scripts/verify-all.sh": "285300817e84d9dfd08839235c45259ed7b6dcc5a2bd6736487310f0bef19373",
+    "scripts/verify-jml.sh": "7ad400f2990eab21189214511df98221df134dcb268943eb7fc7617a1a5b63ec",
+    "scripts/verify-lean.sh": "8b17de0da6e19dcee156511875acaad28cca4f59a5976a86dafc593e9e6c2a21",
+    "src/main/java/be/devoxx/pdd/application/TicketInventory.java": "c4b67b7393453c21701ad8541aab0a101cfdb628bd39bf0db533a34e4204d36b",
+    "src/main/java/be/devoxx/pdd/domain/TicketPolicy.java": "18ce11b6ca1e25729af92ba70a1daf82dab0188a0d2ce767093798f271dea1c3",
+    "src/main/java/be/devoxx/pdd/http/Main.java": "c702ab33ff3d4979c51f7c059d2bb412200fe195747dc38e1b5e2fe2647f7263",
+    "src/main/java/be/devoxx/pdd/http/TicketServer.java": "6b1ecd9d3bc450f5189a4519813e8774fe2151a8da2f30faaed81aac54aac8e6",
+    "src/offline/java/be/devoxx/pdd/Checks.java": "100f10a60fb241c2bdfdd3282ba2f8b06e57cffa6de920cc23cc6acd8040c4b5",
+    "src/test/java/be/devoxx/pdd/ArchitectureTest.java": "f0fa973e77f27cb295ce47a417ec214c1a2cbd1524cb6920bd01a83156abc25a",
+    "src/test/java/be/devoxx/pdd/InventoryTest.java": "34cb87b9ea466959b136ac412f13bad602f08b35dc6950e5ec0d36dd6c1a25d4",
+    "src/test/java/be/devoxx/pdd/PolicyPropertiesTest.java": "f079cd0a2c67d329904a32ae486e17341b8989b8897a3d5424744cbe6fd2e4cc",
+    "src/test/java/be/devoxx/pdd/PolicyTest.java": "ab49adc529bce9e4ce61d5d8ff803c03b7d5dc8ce1cd47889123f3d8f6cb13bb",
+    "src/test/java/be/devoxx/pdd/TicketHttpTest.java": "6c167fd3bd1eda0e11df29af53adeeeb49e9a8a4f9adc53f233ae719bbe6c63b",
+    "verification/TicketCapacity.lean": "b06c6e7fac0341f16e4583b6206d099126d05d1eb0fb14812f995fb765ac495b",
+    "verification/traceability.csv": "8533d12c8ca3593e9f49a02f4111b7cd89ddbfbc544539a7b5fc841a443d5df2",
+    "pom.xml": "42169bde837d8b26081c17214ce951169856cb0445614052153fbc270fd72014",
+    "lean-toolchain": "55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea"
+  },
+  "outcomes": [
+    {
+      "experiment": "baseline",
+      "gate": "java",
+      "expected": "PASS",
+      "observed": "PASS",
+      "returncode": 0,
+      "log": "PASS: unit/boundary checks (5157 transitions)\nPASS: 10000 seeded property samples (capacity <= 100000)\nPASS: application integration\nPASS: concurrency (100 contenders, 32 accepted)\nPASS: HTTP end-to-end (real loopback requests)\nPASS: concurrent HTTP E2E (40 requests, 16 accepted, 24 sold out)\n"
+    },
+    {
+      "experiment": "baseline",
+      "gate": "lean",
+      "expected": "PASS",
+      "observed": "PASS",
+      "returncode": 0,
+      "log": "'no_overbooking' depends on axioms: [propext, Quot.sound]\n'accepts_when_available' depends on axioms: [propext]\n'sold_out_unchanged' depends on axioms: [propext]\n'monotonic' depends on axioms: [propext, Quot.sound]\n"
+    },
+    {
+      "experiment": "baseline",
+      "gate": "openjml",
+      "expected": "PASS",
+      "observed": "PASS",
+      "returncode": 0,
+      "log": ""
+    },
+    {
+      "experiment": "obvious-overbooking",
+      "gate": "java",
+      "expected": "FAIL",
+      "observed": "FAIL",
+      "returncode": 1,
+      "log": "Exception in thread \"main\" java.lang.AssertionError: Expected 0, got 1\n\tat be.devoxx.pdd.Checks.equal(Checks.java:26)\n\tat be.devoxx.pdd.Checks.policy(Checks.java:33)\n\tat be.devoxx.pdd.Checks.units(Checks.java:38)\n\tat be.devoxx.pdd.Checks.main(Checks.java:160)\n"
+    },
+    {
+      "experiment": "obvious-overbooking",
+      "gate": "lean",
+      "expected": "PASS",
+      "observed": "PASS",
+      "returncode": 0,
+      "log": "'no_overbooking' depends on axioms: [propext, Quot.sound]\n'accepts_when_available' depends on axioms: [propext]\n'sold_out_unchanged' depends on axioms: [propext]\n'monotonic' depends on axioms: [propext, Quot.sound]\n"
+    },
+    {
+      "experiment": "obvious-overbooking",
+      "gate": "openjml",
+      "expected": "FAIL",
+      "observed": "FAIL",
+      "returncode": 6,
+      "log": "src/main/java/be/devoxx/pdd/domain/TicketPolicy.java:16: verify: The prover cannot establish an assertion (ArithmeticOperationRange) in method reserve: overflow in int sum\n        return registered + 1;\n                          ^\nsrc/main/java/be/devoxx/pdd/domain/TicketPolicy.java:16: verify: The prover cannot establish an assertion (Postcondition: src/main/java/be/devoxx/pdd/domain/TicketPolicy.java:11:) in method reserve\n        return registered + 1;\n        ^\nsrc/main/java/be/devoxx/pdd/domain/TicketPolicy.java:11: verify: Associated declaration: src/main/java/be/devoxx/pdd/domain/TicketPolicy.java:16:\n      @ ensures 0 <= \\result && \\result <= capacity;\n        ^\n3 verification failures\n"
+    },
+    {
+      "experiment": "untested-edge",
+      "gate": "java",
+      "expected": "PASS",
+      "observed": "PASS",
+      "returncode": 0,
+      "log": "PASS: unit/boundary checks (5157 transitions)\nPASS: 10000 seeded property samples (capacity <= 100000)\nPASS: application integration\nPASS: concurrency (100 contenders, 32 accepted)\nPASS: HTTP end-to-end (real loopback requests)\nPASS: concurrent HTTP E2E (40 requests, 16 accepted, 24 sold out)\n"
+    },
+    {
+      "experiment": "untested-edge",
+      "gate": "lean",
+      "expected": "PASS",
+      "observed": "PASS",
+      "returncode": 0,
+      "log": "'no_overbooking' depends on axioms: [propext, Quot.sound]\n'accepts_when_available' depends on axioms: [propext]\n'sold_out_unchanged' depends on axioms: [propext]\n'monotonic' depends on axioms: [propext, Quot.sound]\n"
+    },
+    {
+      "experiment": "untested-edge",
+      "gate": "openjml",
+      "expected": "FAIL",
+      "observed": "FAIL",
+      "returncode": 6,
+      "log": "src/main/java/be/devoxx/pdd/domain/TicketPolicy.java:17: verify: The prover cannot establish an assertion (Postcondition: src/main/java/be/devoxx/pdd/domain/TicketPolicy.java:11:) in method reserve\n            return registered + 1;\n            ^\nsrc/main/java/be/devoxx/pdd/domain/TicketPolicy.java:11: verify: Associated declaration: src/main/java/be/devoxx/pdd/domain/TicketPolicy.java:17:\n      @ ensures 0 <= \\result && \\result <= capacity;\n        ^\n2 verification failures\n"
+    },
+    {
+      "experiment": "reject-everyone",
+      "gate": "java",
+      "expected": "FAIL",
+      "observed": "FAIL",
+      "returncode": 1,
+      "log": "Exception in thread \"main\" java.lang.AssertionError: Expected 1, got 0\n\tat be.devoxx.pdd.Checks.equal(Checks.java:26)\n\tat be.devoxx.pdd.Checks.policy(Checks.java:33)\n\tat be.devoxx.pdd.Checks.units(Checks.java:39)\n\tat be.devoxx.pdd.Checks.main(Checks.java:160)\n"
+    },
+    {
+      "experiment": "reject-everyone",
+      "gate": "lean",
+      "expected": "PASS",
+      "observed": "PASS",
+      "returncode": 0,
+      "log": "'no_overbooking' depends on axioms: [propext, Quot.sound]\n'accepts_when_available' depends on axioms: [propext]\n'sold_out_unchanged' depends on axioms: [propext]\n'monotonic' depends on axioms: [propext, Quot.sound]\n"
+    },
+    {
+      "experiment": "reject-everyone",
+      "gate": "openjml",
+      "expected": "FAIL",
+      "observed": "FAIL",
+      "returncode": 6,
+      "log": "src/main/java/be/devoxx/pdd/domain/TicketPolicy.java:16: verify: The prover cannot establish an assertion (Postcondition: src/main/java/be/devoxx/pdd/domain/TicketPolicy.java:12:) in method reserve\n        return registered;\n        ^\nsrc/main/java/be/devoxx/pdd/domain/TicketPolicy.java:12: verify: Associated declaration: src/main/java/be/devoxx/pdd/domain/TicketPolicy.java:16:\n      @ ensures registered < capacity ==> \\result == registered + 1;\n        ^\n2 verification failures\n"
+    },
+    {
+      "experiment": "broken-model",
+      "gate": "java",
+      "expected": "PASS",
+      "observed": "PASS",
+      "returncode": 0,
+      "log": "PASS: unit/boundary checks (5157 transitions)\nPASS: 10000 seeded property samples (capacity <= 100000)\nPASS: application integration\nPASS: concurrency (100 contenders, 32 accepted)\nPASS: HTTP end-to-end (real loopback requests)\nPASS: concurrent HTTP E2E (40 requests, 16 accepted, 24 sold out)\n"
+    },
+    {
+      "experiment": "broken-model",
+      "gate": "lean",
+      "expected": "FAIL",
+      "observed": "FAIL",
+      "returncode": 1,
+      "log": "verification/TicketCapacity.lean:5:24: warning: unused variable `capacity`\nnote: this linter can be disabled with `set_option linter.unusedVariables false`\nverification/TicketCapacity.lean:13:2: error: tactic 'split' failed, consider using `set_option trace.split.failure true`\nregistered capacity : Nat\nh : registered \u2264 capacity\n\u22a2 registered + 1 \u2264 capacity\nverification/TicketCapacity.lean:17:5: warning: unused variable `h`\nnote: this linter can be disabled with `set_option linter.unusedVariables false`\nverification/TicketCapacity.lean:23:44: error: unsolved goals\ncapacity : Nat\n\u22a2 False\nverification/TicketCapacity.lean:30:2: error: tactic 'split' failed, consider using `set_option trace.split.failure true`\nregistered capacity : Nat\n\u22a2 registered \u2264 registered + 1\n'no_overbooking' depends on axioms: [sorryAx]\n'accepts_when_available' depends on axioms: [propext]\n'sold_out_unchanged' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\n'monotonic' depends on axioms: [sorryAx]\n"
+    },
+    {
+      "experiment": "broken-model",
+      "gate": "openjml",
+      "expected": "PASS",
+      "observed": "PASS",
+      "returncode": 0,
+      "log": ""
+    }
+  ]
+}

@@ -18,6 +18,12 @@ GATES = {
     "lean": ("scripts/verify-lean.sh", "lean"),
     "openjml": ("scripts/verify-jml.sh", "openjml"),
 }
+# What a genuine rejection looks like. Any other nonzero exit (compile error, crash, bad option) is ERROR.
+REJECTIONS = {
+    "java": (1, "java.lang.AssertionError"),
+    "lean": (1, "verification/TicketCapacity.lean:"),
+    "openjml": (6, "verification failure"),
+}
 EXPERIMENTS = [
     ("baseline", None, None, None, {"java": "PASS", "lean": "PASS", "openjml": "PASS"}),
     ("obvious-overbooking", JAVA, CORRECT, "return registered + 1;",
@@ -42,13 +48,16 @@ def alter(path, original, replacement):
     path.write_text(content.replace(original, replacement))
 
 
-def execute(workspace, command, executable):
+def execute(workspace, gate, command, executable):
     if executable and not shutil.which(executable):
         return "NOT_RUN", f"Missing {executable} on PATH", None
     try:
         p = subprocess.run([str(workspace / command)], cwd=workspace, capture_output=True,
                            text=True, timeout=180, check=False)
-        return ("PASS" if p.returncode == 0 else "FAIL"), p.stdout + p.stderr, p.returncode
+        log = p.stdout + p.stderr
+        code, marker = REJECTIONS[gate]
+        rejected = p.returncode == code and marker in log
+        return ("PASS" if p.returncode == 0 else "FAIL" if rejected else "ERROR"), log, p.returncode
     except subprocess.TimeoutExpired:
         return "ERROR", "Timed out", None
 
@@ -69,7 +78,7 @@ def main():
             if file:
                 alter(workspace / file, original, replacement)
             for gate, (command, executable) in GATES.items():
-                status, log, returncode = execute(workspace, command, executable)
+                status, log, returncode = execute(workspace, gate, command, executable)
                 # A nonzero mutant check is not meaningful if that gate failed the baseline.
                 if name == "baseline":
                     baseline[gate] = status
