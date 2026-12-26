@@ -1,0 +1,19 @@
+%%{init: {"flowchart": {"htmlLabels": false, "nodeSpacing": 25, "rankSpacing": 35}}}%%
+flowchart TD
+    R["Business and<br/>regulatory<br/>requirements"] --> S["Approved spec<br/>SPEC.md"]
+    S --> B["Backlog tasks<br/>Acceptance<br/>criteria"]
+    S --> A["Architecture<br/>decisions<br/>ADRs"]
+    S --> F["Formal rules<br/>Lean + JML"]
+    B --> I["Java<br/>implementation<br/>agent"]
+    A --> I
+    F --> I
+    F --> P["Proof agent"]
+    I --> Q["Traditional<br/>quality gates"]
+    I --> V["OpenJML<br/>Java checks"]
+    P --> L["Lean kernel<br/>model proofs"]
+    Q --> E["Release<br/>evidence"]
+    V --> E
+    L --> E
+    E --> H["Human review<br/>and release"]
+    classDef pdd fill:#146b5d,stroke:#41d6a5,color:#ffffff,stroke-width:2px;
+    class F,P,V,L pdd;
