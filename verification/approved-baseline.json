@@ -29,10 +29,8 @@
   "sha256": {
     ".github/CODEOWNERS": "f1672cb193476b746565e55842182160cfbc699aab98edfeb9b54924a8ec6939",
     ".github/dependabot.yml": "e8e5d4f0784adb099f311e61c02fa7b47d42da684cd0792be40fa4206478ef75",
-    ".github/dependabot.yml": "e8e5d4f0784adb099f311e61c02fa7b47d42da684cd0792be40fa4206478ef75",
     ".github/workflows/formal.yml": "4ae45c3b9afbcda2c5f3304f7473722842b3a9339408b65a92a14290504e2248",
     ".github/workflows/java.yml": "e4f6d3ac45ca2e67f65ee605459a8a249c279af9b5689b62178e51ca3f3d6626",
-    "config/checkstyle.xml": "b46a45991ee2bc80d1b655673823507ae6e2caec2955c59a875ccb9f12d1e3c9",
     "config/checkstyle.xml": "b46a45991ee2bc80d1b655673823507ae6e2caec2955c59a875ccb9f12d1e3c9",
     "docs/SPEC.md": "acab028b39df51c3cc13b0444e7414df9ebc69cb75588fc7298568603287919d",
     "lean-toolchain": "55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea",
