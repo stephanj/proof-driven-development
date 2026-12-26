@@ -29,7 +29,23 @@ theorem monotonic (registered capacity : Nat) :
   unfold reserve
   split <;> omega
 
+-- The count after a number of attempts, one after another, on an empty event.
+def registeredAfter (capacity : Nat) : Nat → Nat
+  | 0 => 0
+  | attempts + 1 => reserve (registeredAfter capacity attempts) capacity
+
+-- REQ-001 to REQ-003 over any number of serialized attempts: no seat is
+-- oversold, and none is left empty while requests are refused.
+theorem registered_after_attempts (capacity attempts : Nat) :
+    registeredAfter capacity attempts = min attempts capacity := by
+  induction attempts with
+  | zero => simp [registeredAfter]
+  | succ n ih =>
+    simp only [registeredAfter, ih, reserve]
+    split <;> omega
+
 #print axioms no_overbooking
 #print axioms accepts_when_available
 #print axioms sold_out_unchanged
 #print axioms monotonic
+#print axioms registered_after_attempts

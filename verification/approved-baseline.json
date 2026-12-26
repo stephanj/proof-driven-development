@@ -18,20 +18,24 @@
     "theorem accepts_when_available (registered capacity : Nat) (h : registered < capacity) : reserve registered capacity = registered + 1",
     "theorem sold_out_unchanged (capacity : Nat) : reserve capacity capacity = capacity",
     "theorem monotonic (registered capacity : Nat) : registered ≤ reserve registered capacity",
+    "def registeredAfter (capacity : Nat) : Nat → Nat | 0 => 0 | attempts + 1 => reserve (registeredAfter capacity attempts) capacity",
+    "theorem registered_after_attempts (capacity attempts : Nat) : registeredAfter capacity attempts = min attempts capacity",
     "#print axioms no_overbooking",
     "#print axioms accepts_when_available",
     "#print axioms sold_out_unchanged",
-    "#print axioms monotonic"
+    "#print axioms monotonic",
+    "#print axioms registered_after_attempts"
   ],
   "sha256": {
     ".github/CODEOWNERS": "f1672cb193476b746565e55842182160cfbc699aab98edfeb9b54924a8ec6939",
+    ".github/dependabot.yml": "a73b81f5c557f825bd7dfd9718b91307c7e57f4ec256122ac9be606b418eaf1c",
     ".github/workflows/formal.yml": "5ed2f973931a0b55193e2499eb394ddb5df86e3eb91e8b1cbee0c2166c220e83",
     ".github/workflows/java.yml": "fa508b526e9edd2bbd361efad267eb66e9ba03081375f3d136e5fe42434fd2d6",
     "config/checkstyle.xml": "b46a45991ee2bc80d1b655673823507ae6e2caec2955c59a875ccb9f12d1e3c9",
-    "docs/SPEC.md": "6b8f092bd4b78091d3670f1cc9413b9385766c5bc734f4f874d7ce2a28df4661",
+    "docs/SPEC.md": "acab028b39df51c3cc13b0444e7414df9ebc69cb75588fc7298568603287919d",
     "lean-toolchain": "55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea",
     "pom.xml": "42169bde837d8b26081c17214ce951169856cb0445614052153fbc270fd72014",
-    "scripts/check-axioms.py": "e9e8784c79ecd40430f3a490cc04fc41de156dad4b8e7b42dd80fea28120e140",
+    "scripts/check-axioms.py": "4be6d2191d97cde66c3ba0152ad575ef0c736e91ae33baceed1bbf01a7b187f5",
     "scripts/check-freeze.py": "d4c959473a9ce90d757d9f09a7c06e36cfaefe494bf37a9cb28637c904d32158",
     "scripts/experiments.py": "a3aa1da7b362609cb11c418f250212e9f6ba1ea1647e6b15dba5608cf91a4d1d",
     "scripts/quick-check.sh": "a8de940047bbb313e8eba2779accc1d92f7c4303852921666a2de6df8fa9c2ba",
@@ -39,6 +43,6 @@
     "scripts/verify-all.sh": "4dafb34b157e2adb76bdb32347caeb418fe79b77d987a2a582e4ceb57c507164",
     "scripts/verify-jml.sh": "a2851a05fdbaa4d68c491ee0d38f54324398e677bb460e3bd6abb48e75d8b399",
     "scripts/verify-lean.sh": "7e1537a53f43ebce7647b6d47c747f0cb270438cc41c622954fb7e3106b28a25",
-    "verification/traceability.csv": "5f42b0619c08f11c7deb7c9c5deca56f1198fe89ee3104248cb59074695cf0e7"
+    "verification/traceability.csv": "6bfdb6fbf6e3c18635f6f177bcce449ac241fe2564adf1d65d66ade12cfadc61"
   }
 }
