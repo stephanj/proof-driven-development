@@ -4,9 +4,9 @@ cd "$(dirname "$0")/.."
 build="$(mktemp -d)"
 trap 'rm -rf "$build"' EXIT
 if command -v javac >/dev/null; then
-    compiler=(javac --release 21)
+    compiler=(javac --release 27)
 else
-    compiler=(java -m jdk.compiler/com.sun.tools.javac.Main -source 21 -target 21)
+    compiler=(java -m jdk.compiler/com.sun.tools.javac.Main -source 27 -target 27)
 fi
 find src/main/java src/offline/java -name '*.java' -print > "$build/sources"
 "${compiler[@]}" -encoding UTF-8 -Xlint:all -Werror -d "$build" @"$build/sources"

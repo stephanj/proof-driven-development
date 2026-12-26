@@ -6,10 +6,10 @@ A runnable experiment asking: **can deductive verification detect a requirement 
 
 ## Step 0 — prerequisites
 
-- Java 21 JDK (the quick checks can also use Java 21's compiler module), Bash, Python 3.
+- Java 27 JDK (the quick checks can also use Java 27's compiler module), Bash, Python 3.
 - Maven 3.9+ (for JUnit, jqwik, ArchUnit, Checkstyle, SpotBugs and PIT).
 - Lean via [elan](https://lean-lang.org/install/) (the repository pins Lean 4.19.0).
-- [OpenJML](https://www.openjml.org/tutorial/Installation), 21.x: download the matching OS release from [OpenJML releases](https://github.com/OpenJML/OpenJML/releases) and make its executable available on PATH.
+- [OpenJML](https://www.openjml.org/tutorial/Installation), 21.x (bundled Java 21 verification toolchain; the pure policy remains Java 21 source-compatible): download the matching OS release from [OpenJML releases](https://github.com/OpenJML/OpenJML/releases) and make its executable available on PATH.
 - Use a supported Mac/Linux installation; if OpenJML has no package for your host, use a supported Linux VM. Record tool versions.
 
 ## Step 1 — Freeze the requirements first
@@ -107,7 +107,7 @@ Measure gate outcomes, test/mutation score, duration, and manual intervention. C
 
 ## What was observed in the authoring workspace?
 
-The dependency-free Java 21 baseline passed, including both in-process and HTTP concurrency tests. See [initial evidence](evidence/initial-java-run.json) for the authoring workspace's observed controlled results; subsequent runs produce reports/experiments.json. Maven, Lean and OpenJML are not installed here; their configured gates remain unexecuted. No formal-proof result or mutation score is claimed yet.
+The dependency-free Java 21 baseline passed, including both in-process and HTTP concurrency tests. See [initial evidence](evidence/initial-java-run.json) for the authoring workspace's observed controlled results; subsequent runs produce reports/experiments.json. The subsequent Java 21 CI baseline completed both [Java quality gates](https://github.com/stephanj/proof-driven-development/actions/runs/51922879109) (7 tests, 4/4 PIT mutants killed) and [formal verification](https://github.com/stephanj/proof-driven-development/actions/runs/51922879029), including all expected defect outcomes. Java 27 CI must be checked separately; historical Java 21 evidence is not a Java 27 result.
 
 ## References
 

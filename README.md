@@ -68,7 +68,7 @@ stateDiagram-v2
     [*] --> SoldOut: cap = 0
 ```
 
-The deliberately modest architecture is a Java 21 HTTP service with a synchronized in-memory ticket inventory and an isolated, pure reservation policy. The HTTP API is executable, including concurrent requests.
+The deliberately modest architecture is a Java 27 HTTP service with a synchronized in-memory ticket inventory and an isolated, pure reservation policy. The HTTP API is executable, including concurrent requests.
 
 ### Formalizing the rule in Lean 4
 
@@ -124,7 +124,7 @@ flowchart TD
     class M,C,K,O,P,I pdd;
 ```
 
-The two formal layers are complementary: Lean checks proofs about the mathematical model; OpenJML checks the Java source contracts. The correspondence between the two contracts is reviewed by humans in this lab, not mechanically proved. Neither checker proves the whole JVM, HTTP server or production database concurrency.
+The two formal layers are complementary: Lean checks proofs about the mathematical model; OpenJML checks the Java source contracts. The correspondence between the two contracts is reviewed by humans in this lab, not mechanically proved. Neither checker proves the whole JVM, HTTP server or production database concurrency. The application builds and runs on Java 27; the pinned OpenJML 21.x release uses its own bundled Java 21 toolchain, so the isolated policy intentionally stays Java 21 source-compatible. This is Java source-contract verification, not verification of Java 27 bytecode or features.
 
 See [TicketPolicy.java](src/main/java/be/devoxx/pdd/domain/TicketPolicy.java), [Lean's documentation](https://lean-lang.org/doc/reference/latest/) and the [OpenJML tutorial](https://www.openjml.org/tutorial/Introduction).
 
@@ -244,7 +244,7 @@ return registered < capacity ? registered + 1 : registered;
 
 The current finite test suite does not sample this state. The original OpenJML contract, however, requires that a sold-out event never changes its count. The experiment is designed to check whether the formal verifier rejects that defect independently.
 
-| Experiment | Java checks (observed) | Lean expected | OpenJML expected |
+| Experiment (Java 21 CI baseline) | Java checks (observed) | Lean (observed) | OpenJML (observed) |
 | --- | --- | --- | --- |
 | Correct baseline | PASS | PASS | PASS |
 | Always increment, even sold out | FAIL | PASS (unchanged model) | FAIL |
@@ -254,13 +254,13 @@ The current finite test suite does not sample this state. The original OpenJML c
 
 **Observed so far:** the dependency-free Java baseline passed 5,157 boundary transitions, 10,000 seeded property samples, 100 concurrent in-process reservation attempts and 40 concurrent HTTP requests for 16 tickets. The test suite also caught obvious incorrect implementations but missed the intentionally unsampled edge. See the [initial evidence](docs/evidence/initial-java-run.json).
 
-**Formal results and Maven/PIT:** pending the independently run CI/local checkers at the time of this initial report. Expected outcomes are not measured results; inspect proof and solver logs to distinguish an actual verification rejection from an infrastructure error.
+**Measured CI baseline (Java 21, 26 December 2026):** the [Java quality-gate run](https://github.com/stephanj/proof-driven-development/actions/runs/51922879109) passed all seven tests and killed all four PIT mutants (100% for the isolated ticket policy). The [formal verification run](https://github.com/stephanj/proof-driven-development/actions/runs/51922879029) observed all outcomes shown in the table, including the hidden edge passing the sampled tests and being rejected by OpenJML. The broken Lean model also failed its proof check. These are historical Java 21 results; the Java 27 build and checker outcomes are verified separately by the current CI workflows. Inspect the proof and solver logs to distinguish a verification rejection from an infrastructure error.
 
 This engineered test case demonstrates the distinction between finite testing and formal contract coverage; it is not statistical proof that formal verification always outperforms tests. Once we know the counterexample, it belongs in the regression suite too.
 
 ### Run the experiment yourself
 
-Requirements: Java 21, Maven, Python 3, Lean and OpenJML. The full walk-through includes setup instructions, a real HTTP demo, scripts, reproducible defects, and evidence collection: **[hands-on lab guide](docs/LAB.md)**.
+Requirements: Java 27 (latest GA as of December 2026), Maven, Python 3, Lean and OpenJML (bundled Java 21). The full walk-through includes setup instructions, a real HTTP demo, scripts, reproducible defects, and evidence collection: **[hands-on lab guide](docs/LAB.md)**.
 
 ```bash
 ./scripts/quick-check.sh

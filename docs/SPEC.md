@@ -1,7 +1,7 @@
 # Approved baseline for the Devoxx Proof-Driven Development lab
 
 ## Context
-Fictional Devoxx 2,700-seat event; a real executable Java 21 HTTP demo, NOT the production Devoxx registration system.
+Fictional Devoxx 2,700-seat event; a real executable Java 27 HTTP demo, NOT the production Devoxx registration system.
 
 ## Preconditions
 Capacity is a nonnegative Java int. The policy receives a count between zero and capacity inclusive.

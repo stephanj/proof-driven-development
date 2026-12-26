@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '27'
           cache: maven
       - run: ./scripts/quick-check.sh
       - run: mvn -B clean verify

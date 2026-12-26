@@ -6,13 +6,13 @@
     <artifactId>pdd-lab</artifactId>
     <version>1.0.0</version>
     <properties>
-        <maven.compiler.release>21</maven.compiler.release>
+        <maven.compiler.release>27</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
     <dependencies>
         <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.11.4</version><scope>test</scope></dependency>
         <dependency><groupId>net.jqwik</groupId><artifactId>jqwik</artifactId><version>1.9.2</version><scope>test</scope></dependency>
-        <dependency><groupId>com.tngtech.archunit</groupId><artifactId>archunit</artifactId><version>1.3.0</version><scope>test</scope></dependency>
+        <dependency><groupId>com.tngtech.archunit</groupId><artifactId>archunit</artifactId><version>1.5.1</version><scope>test</scope></dependency>
     </dependencies>
     <build>
         <plugins>
@@ -27,11 +27,11 @@
                 <configuration><configLocation>config/checkstyle.xml</configLocation><includeTestSourceDirectory>true</includeTestSourceDirectory><failOnViolation>true</failOnViolation></configuration>
                 <executions><execution><id>checkstyle</id><phase>verify</phase><goals><goal>check</goal></goals></execution></executions>
             </plugin>
-            <plugin><groupId>com.github.spotbugs</groupId><artifactId>spotbugs-maven-plugin</artifactId><version>4.8.6.6</version>
+            <plugin><groupId>com.github.spotbugs</groupId><artifactId>spotbugs-maven-plugin</artifactId><version>4.10.5.0</version>
                 <configuration><effort>Max</effort><threshold>High</threshold><failOnError>true</failOnError></configuration>
                 <executions><execution><id>spotbugs</id><phase>verify</phase><goals><goal>check</goal></goals></execution></executions>
             </plugin>
-            <plugin><groupId>org.pitest</groupId><artifactId>pitest-maven</artifactId><version>1.17.3</version>
+            <plugin><groupId>org.pitest</groupId><artifactId>pitest-maven</artifactId><version>1.31.1</version>
                 <dependencies><dependency><groupId>org.pitest</groupId><artifactId>pitest-junit5-plugin</artifactId><version>1.2.2</version></dependency></dependencies>
                 <configuration>
                     <targetClasses><param>be.devoxx.pdd.domain.TicketPolicy</param></targetClasses>
