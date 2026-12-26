@@ -14,7 +14,13 @@ A runnable experiment asking: **can deductive verification detect a requirement 
 
 ## Step 1 — Freeze the requirements first
 
-Read `docs/SPEC.md` before reading code. Review and approve it, the ADR, the Lean theorem statements and JML contracts. REQ-001..003 are the mathematical domain properties; REQ-004..007 are application/architecture rules tested separately. The three backlog tasks describe acceptance criteria.
+Read `docs/SPEC.md` before reading code. Review and approve it, the ADR, the Lean theorem statements and JML contracts. REQ-001..003 are the mathematical domain properties; REQ-007 is covered by a JML constructor contract and a test; REQ-004..006 are application/architecture rules tested separately. The three backlog tasks describe acceptance criteria.
+
+```bash
+python3 scripts/check-freeze.py
+```
+
+This compares the specification, JML contracts, Lean theorem statements and gate configuration with `verification/approved-baseline.json`. After a reviewed change, a human runs it with `--approve` and commits the diff. Agents must not.
 
 ## Step 2 — Run the baseline without downloads
 
@@ -68,7 +74,7 @@ These are configured and version-pinned in Maven. Maven dependencies require acc
 ./scripts/verify-jml.sh
 ```
 
-Lean proves the Nat model of one reservation transition; OpenJML ESC checks the Java source against JML. **Lean does not verify Java bytecode here.** The contract mapping is human-reviewed, not itself mechanically proved. Audit printed axiom dependencies and toolchain trust. Neither checker proves the HTTP server or concurrency correctness here.
+Lean proves the Nat model of one reservation transition; OpenJML ESC checks `TicketPolicy` and its caller `TicketInventory` against JML, and rejects contradictory preconditions. **Lean does not verify Java bytecode here.** The contract mapping is human-reviewed, not itself mechanically proved. `check-axioms.py` fails if a theorem named in the traceability file is missing or depends on an axiom outside the allowlist. Neither checker proves the HTTP server or concurrency correctness here.
 
 ## Step 6 — Challenge the hypothesis
 
@@ -76,7 +82,7 @@ Lean proves the Nat model of one reservation transition; OpenJML ESC checks the 
 python3 scripts/experiments.py --require-formal
 ```
 
-The runner makes a fresh disposable copy per experiment, changes exactly one implementation or model expression, preserves all contracts, runs three gates and writes honest results and input hashes to `reports/experiments.json`. A tool missing or failed on the baseline makes that gate unavailable as evidence. Run without `--require-formal` to explore Java-only checks, but that is not full verification.
+The runner makes a fresh disposable copy per experiment, changes exactly one implementation or model expression, preserves all contracts, runs three gates and writes honest results and input hashes to `reports/experiments.json`. A nonzero exit counts as FAIL only when it is a recognised rejection; anything else is ERROR. A tool missing or failed on the baseline makes that gate unavailable as evidence. Run without `--require-formal` to explore Java-only checks, but that is not full verification.
 
 Expected outcomes (hypotheses; inspect evidence):
 
@@ -99,7 +105,7 @@ This is a deliberately constructed demonstration, not statistical evidence that 
 python3 scripts/experiments.py --require-formal
 ```
 
-Use these commands on a provisioned CI runner with trusted, version-recorded Maven/Lean/OpenJML installations. Both fail closed for missing formal tools. Separate hosted GitHub Actions workflows are included for Java and formal checks. The formal workflow provisions pinned Lean 4.19.0 and checksum-verified OpenJML 21.0.29 on Ubuntu 24.04, then runs the full controlled experiment. These workflows must complete successfully before claiming verification; branch protection still needs to require both checks before merging. Preserve reports, source hashes and commit SHA. Review proof and requirement changes independently.
+Use these commands on a provisioned CI runner with trusted, version-recorded Maven/Lean/OpenJML installations. Both fail closed for missing formal tools. Separate hosted GitHub Actions workflows are included for Java and formal checks. The formal workflow provisions pinned Lean 4.19.0 and checksum-verified OpenJML 21.0.29 on Ubuntu 24.04, then runs the full controlled experiment. These workflows must complete successfully before claiming verification; branch protection still needs to require both checks and code owner review before merging. Without it, the freeze and `.github/CODEOWNERS` only make a weakened specification visible. Preserve reports, source hashes and commit SHA. Review proof and requirement changes independently.
 
 ## Step 8 — Evaluate, then publish
 

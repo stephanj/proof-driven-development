@@ -1,0 +1,15 @@
+# Changes here can weaken the evidence, so they need review by the code owner.
+# This only has effect when branch protection requires code owner review.
+/AGENTS.md                @stephanj
+/docs/SPEC.md             @stephanj
+/docs/adr/                @stephanj
+/verification/            @stephanj
+/scripts/                 @stephanj
+/.github/                 @stephanj
+/config/                  @stephanj
+/pom.xml                  @stephanj
+/lean-toolchain           @stephanj
+/src/main/java/be/devoxx/pdd/domain/       @stephanj
+/src/main/java/be/devoxx/pdd/application/  @stephanj
+/src/test/                @stephanj
+/src/offline/             @stephanj

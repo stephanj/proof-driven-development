@@ -27,11 +27,21 @@ public final class Checks {
         }
     }
 
+    private static void requirement(String id, boolean holds, int registered, int capacity, int actual) {
+        if (!holds) {
+            throw new AssertionError(id + " violated: reserve(" + registered + ", " + capacity + ") = " + actual);
+        }
+    }
+
     public static void policy(int registered, int capacity) {
-        int expected = registered < capacity ? registered + 1 : registered;
         int actual = TicketPolicy.reserve(registered, capacity);
-        equal(expected, actual);
-        equal(true, actual >= 0 && actual <= capacity);
+        // One assertion per requirement, instead of repeating the implementation's expression.
+        requirement("REQ-001 bounds", actual >= 0 && actual <= capacity, registered, capacity, actual);
+        if (registered == capacity) {
+            requirement("REQ-003 sold out", actual == registered, registered, capacity, actual);
+        } else {
+            requirement("REQ-002 exactly one", actual - registered == 1, registered, capacity, actual);
+        }
     }
 
     public static void units() {

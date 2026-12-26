@@ -9,15 +9,15 @@ Capacity is immutable during the demonstration. The application stores one inven
 
 | ID | Normative requirement | Verification |
 | --- | --- | --- |
-| REQ-001 | One valid reservation transition shall result in 0 <= registered <= capacity. | Lean no_overbooking; JML bounds; unit and property tests |
+| REQ-001 | One valid reservation transition shall result in 0 <= registered <= capacity. | Lean no_overbooking; JML bounds and inventory invariant; unit and property tests |
 | REQ-002 | If registered < capacity, the transition shall increment the count by exactly 1. | Lean accepts_when_available; JML increment; unit and property tests |
 | REQ-003 | If registered == capacity, the transition shall leave the count unchanged. | Lean sold_out_unchanged; JML unchanged; unit and property tests |
 | REQ-004 | For a single JVM, concurrent reservation attempts must be serialized, with at most capacity accepted reservations. | synchronized inventory; concurrency test; HTTP tests |
 | REQ-005 | POST /tickets/reserve returns 201 when accepted or 409 when sold out; GET /tickets returns the current count and capacity as JSON. | HTTP end-to-end checks |
 | REQ-006 | The domain shall not depend on the application or HTTP packages; the application shall not depend on HTTP. | ArchUnit |
-| REQ-007 | Negative configured capacity shall be rejected. | Integration test |
+| REQ-007 | Negative configured capacity shall be rejected. | JML constructor contract; integration test |
 
-REQ-001..003 are the selected formal properties. REQ-004..007 are covered by implementation design and tests, NOT formally proved. The input domain is Java int; Lean uses Nat, with human-reviewed corresponding contracts. No automated Java–Lean equivalence theorem exists here.
+REQ-001..003 are the selected formal properties. The JML contract on the inventory constructor also covers REQ-007. REQ-004..006 are covered by implementation design and tests, NOT formally proved. The input domain is Java int; Lean uses Nat, with human-reviewed corresponding contracts. No automated Java–Lean equivalence theorem exists here.
 
 ## Trust boundary
 Policy proof does not verify general JVM behavior, HTTP, storage, distributed concurrency, authorization, privacy, payments, legal compliance or production deployment. In-memory data is lost on restart. The server binds to loopback only. No real attendee data is used.

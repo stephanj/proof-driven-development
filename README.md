@@ -12,6 +12,26 @@ This repository explores **Proof-Driven Development (PDD)** as a complementary v
 
 This is a hands-on, reproducible experiment, not the actual Devoxx registration system and not a claim that the entire application has been mathematically verified.
 
+## Run the experiment yourself
+
+Requirements: Java 27 (latest GA as of December 2026), Maven, Python 3, Lean and OpenJML (bundled Java 21). The full walk-through includes setup instructions, a real HTTP demo, scripts, reproducible defects, and evidence collection: **[hands-on lab guide](docs/LAB.md)**.
+
+Only Java 27 is needed for the first two commands:
+
+```bash
+./scripts/quick-check.sh
+./scripts/serve.sh 2700 8080
+# In another terminal: curl -i -X POST http://127.0.0.1:8080/tickets/reserve
+
+# With all verification tools installed:
+./scripts/verify-all.sh
+python3 scripts/experiments.py --require-formal
+```
+
+`verify-all.sh` fails when a formal tool is missing, and `experiments.py` does so with `--require-formal`.
+
+The application is intentionally pure/in-memory at the policy boundary, bound to loopback, and single-JVM for inventory. It is not a production-ready registration service. CI runs separate Java and formal verification jobs.
+
 ## 1. SDD + PDD: requirements remain the source of truth
 
 Traditional quality engineering starts with requirements, specifications, architecture and testable acceptance criteria. The proposal is to formalize critical, suitable properties **before** implementation, while retaining all traditional quality gates.
@@ -56,7 +76,7 @@ Imagine a fictional Devoxx event with a maximum capacity of 2,700 attendees. Our
 | REQ-006 | The domain and application must respect architectural dependency rules. |
 | REQ-007 | Reject a negative configured capacity. |
 
-The full specification and assumptions live in [docs/SPEC.md](docs/SPEC.md). Only REQ-001 through REQ-003 are selected for formal verification in this lab; the others have conventional quality gates.
+The full specification and assumptions live in [docs/SPEC.md](docs/SPEC.md). REQ-001 through REQ-003 are the properties selected for formal verification in this lab. The Java contract on the inventory constructor also covers REQ-007. The others have conventional quality gates.
 
 ```mermaid
 stateDiagram-v2
@@ -126,6 +146,33 @@ flowchart TD
 
 The two formal layers are complementary: Lean checks proofs about the mathematical model; OpenJML checks the Java source contracts. The correspondence between the two contracts is reviewed by humans in this lab, not mechanically proved. Neither checker proves the whole JVM, HTTP server or production database concurrency. The application builds and runs on Java 27; the pinned OpenJML 21.x release uses its own bundled Java 21 toolchain, so the isolated policy intentionally stays Java 21 source-compatible. This is Java source-contract verification, not verification of Java 27 bytecode or features.
 
+### Verifying the caller too
+
+The contract above only holds if every caller respects `registered <= capacity`. Proving the policy alone would leave that as an unchecked assumption, so `TicketInventory` carries its own contracts:
+
+```java
+//@ public invariant 0 <= registered && registered <= capacity;
+
+/*@ public normal_behavior
+  @ assignable registered;
+  @ ensures \old(registered) < capacity ==> registered == \old(registered) + 1;
+  @ ensures \result.accepted <==> \old(registered) < capacity;
+  @ ensures \old(registered) == capacity ==> registered == \old(registered);
+  @*/
+public synchronized Reservation reserve() { ... }
+```
+
+OpenJML now rejects a caller that passes the wrong capacity, even though the policy itself is still correct. This is sequential reasoning: it does not prove that `synchronized` is sufficient, which is why REQ-004 relies on concurrency tests.
+
+### Checking the specification itself
+
+A proof is worthless if its precondition can never be true. Two checks guard against that before an implementation is trusted:
+
+- **Is the contract satisfiable?** `verify-jml.sh` runs OpenJML with `--check-feasibility=all`, which rejects contradictory preconditions.
+- **Is the contract strong enough?** The controlled defects in section 8 must be rejected. A contract that accepts one of them is too weak.
+
+Neither check shows that the contract says what the business meant. That remains a human review.
+
 See [TicketPolicy.java](src/main/java/be/devoxx/pdd/domain/TicketPolicy.java), [Lean's documentation](https://lean-lang.org/doc/reference/latest/) and the [OpenJML tutorial](https://www.openjml.org/tutorial/Introduction).
 
 ## 4. A comprehensive quality pipeline
@@ -144,15 +191,18 @@ Proofs are **additional quality gates**, not an excuse to abandon rigorous softw
 | Concurrency tests | Java executors / JUnit | In-process and HTTP contention |
 | Architecture tests | ArchUnit | Dependency directions |
 | Mutation testing | PIT | Domain policy, 80% configured threshold |
-| Mathematical model | Lean 4 | Selected invariants |
-| Java implementation contracts | OpenJML | Selected pure method |
+| Mathematical model | Lean 4 | Selected invariants, with an axiom allowlist |
+| Java implementation contracts | OpenJML | Policy method and its calling inventory class |
+| Specification feasibility | OpenJML | Rejects contradictory preconditions |
+| Specification freeze | check-freeze.py | Contracts, theorem statements and gate configuration match the approved baseline |
 | Additional security gates | OpenGrep, Gitleaks, Trivy | Proposed extension; not implemented |
 | Performance and browser testing | Gatling, Playwright | Proposed extension; no browser application in this lab |
 
 ```mermaid
 %%{init: {"flowchart": {"htmlLabels": false, "nodeSpacing": 25, "rankSpacing": 35}}}%%
 flowchart TD
-    C["Code, contracts<br/>and tests"] --> S["Static and<br/>security<br/>analysis"]
+    C["Code, contracts<br/>and tests"] --> S["Lint and<br/>static<br/>analysis"]
+    C --> Z["Specification<br/>freeze"]
     C --> T["Unit, property,<br/>integration<br/>and E2E tests"]
     S --> A["Architecture<br/>and concurrency<br/>tests"]
     T --> M["Mutation<br/>analysis"]
@@ -160,11 +210,12 @@ flowchart TD
     A --> G{"All gates<br/>pass?"}
     M --> G
     F --> G
+    Z --> G
     G -- "No" --> X["Investigate<br/>fix and re-run"]
     X --> C
     G -- "Yes" --> E["Retain evidence<br/>and review"]
     classDef pdd fill:#146b5d,stroke:#41d6a5,color:#ffffff,stroke-width:2px;
-    class F pdd;
+    class F,Z pdd;
 ```
 
 Testing detects concrete failures. Mutation testing assesses how effectively tests detect generated mutants. Deductive verification can establish a property across its specified input domain, subject to the model, assumptions and trusted verification tools.
@@ -175,13 +226,13 @@ Which requirements actually have evidence? We can connect each approved requirem
 
 | Requirement | Lean | Java contract | Other evidence |
 | --- | --- | --- | --- |
-| REQ-001 | no_overbooking | Bounds | Unit and property tests |
+| REQ-001 | no_overbooking | Bounds, inventory invariant | Unit and property tests |
 | REQ-002 | accepts_when_available | Exact increment | Unit and property tests |
 | REQ-003 | sold_out_unchanged | Unchanged count | Unit and property tests |
 | REQ-004 | Not proved | Not proved | Concurrency tests |
 | REQ-005 | Not proved | Not proved | HTTP E2E |
 | REQ-006 | Not proved | Not proved | ArchUnit |
-| REQ-007 | Not proved | Not proved | Integration test |
+| REQ-007 | Not proved | Constructor | Integration test |
 
 See [verification/traceability.csv](verification/traceability.csv). A CI evidence package should include the requirement IDs and versions, approved contracts, reviewed axioms and assumptions, commit SHA, tool versions, test reports, mutation results, and formal checker output.
 
@@ -227,7 +278,22 @@ flowchart TD
 
 The most important rule: **an agent cannot weaken the approved specification, admit unfinished proofs, disable quality gates or remove a failing test merely to get a green build.**
 
-The project [AGENTS.md](AGENTS.md) captures those guardrails. Independent review is necessary for requirements, formal theorem statements, unapproved assumptions, and gate configuration.
+[AGENTS.md](AGENTS.md) states those guardrails, but an instruction is not a control. These checks enforce part of it:
+
+| Attempt | What stops it |
+| --- | --- |
+| Narrow or contradict a `requires` clause | `check-freeze.py`; OpenJML as well |
+| Add JML `assume` or `skipesc` | `check-freeze.py` |
+| Weaken or delete a Lean theorem | `check-freeze.py` |
+| Leave a `sorry` or add an axiom, even through metaprogramming | `check-axioms.py` allowlist |
+| Edit a verification script, workflow or build file | `check-freeze.py` |
+| Remove a failing test, or re-approve the baseline | Code owner review only |
+
+[scripts/check-freeze.py](scripts/check-freeze.py) compares the current contracts, theorem statements and gate configuration with [verification/approved-baseline.json](verification/approved-baseline.json). Java code and proof bodies stay free to change. After a reviewed change, a human runs `python3 scripts/check-freeze.py --approve` and commits the resulting diff.
+
+An agent with write access could run that command too. The freeze therefore makes a weakened specification **visible**; preventing one needs branch protection that requires both CI checks and review by the [code owners](.github/CODEOWNERS), from someone other than the agent's own account.
+
+Independent review is necessary for requirements, formal theorem statements, unapproved assumptions, and gate configuration.
 
 ## 8. Testing the hypothesis instead of just talking about it
 
@@ -242,9 +308,9 @@ if (registered == 123456789 && capacity == 123456789) {
 return registered < capacity ? registered + 1 : registered;
 ```
 
-The current finite test suite does not sample this state. The original OpenJML contract, however, requires that a sold-out event never changes its count. The experiment is designed to check whether the formal verifier rejects that defect independently.
+The random tests stop at a capacity of 100,000, so they cannot reach this state. The gap is deliberate. The original OpenJML contract, however, requires that a sold-out event never changes its count. The experiment is designed to check whether the formal verifier rejects that defect independently.
 
-| Experiment (Java 21 and 27 CI) | Java checks (observed) | Lean (observed) | OpenJML (observed) |
+| Experiment (Java 21 and 27 CI) | quick-check.sh (observed) | Lean (observed) | OpenJML (observed) |
 | --- | --- | --- | --- |
 | Correct baseline | PASS | PASS | PASS |
 | Always increment, even sold out | FAIL | PASS (unchanged model) | FAIL |
@@ -252,29 +318,15 @@ The current finite test suite does not sample this state. The original OpenJML c
 | Always reject reservations | FAIL | PASS (unchanged model) | FAIL |
 | Change only the Lean model | PASS (unchanged Java) | FAIL | PASS |
 
-**Observed so far:** the dependency-free Java baseline passed 5,157 boundary transitions, 10,000 seeded property samples, 100 concurrent in-process reservation attempts and 40 concurrent HTTP requests for 16 tickets. The test suite also caught obvious incorrect implementations but missed the intentionally unsampled edge. See the [initial evidence](docs/evidence/initial-java-run.json).
+The Java column covers only the dependency-free `quick-check.sh`. The defects are not run against the Maven, ArchUnit or PIT gates. A FAIL is recorded only for a recognised rejection, such as OpenJML's exit code 6; a compile error or crash is recorded as ERROR.
 
-**Measured CI baseline (Java 21, 26 December 2026):** the [Java quality-gate run](https://github.com/stephanj/proof-driven-development/actions/runs/51922879109) passed all seven tests and killed all four PIT mutants (100% for the isolated ticket policy). The [formal verification run](https://github.com/stephanj/proof-driven-development/actions/runs/51922879029) observed all outcomes shown in the table, including the hidden edge passing the sampled tests and being rejected by OpenJML. The broken Lean model also failed its proof check. **Java 27 rerun (Temurin 27.0.1.1, 26 December 2026):** the [Java quality-gate run](https://github.com/stephanj/proof-driven-development/actions/runs/51923296274) also passed all seven tests, including ArchUnit, and killed 4/4 PIT mutants (100%). The [formal verification run](https://github.com/stephanj/proof-driven-development/actions/runs/51923296284) observed the same outcomes for all five experiments. OpenJML retains its bundled Java 21 source-verification toolchain. Inspect the proof and solver logs to distinguish a verification rejection from an infrastructure error.
+**Observed so far:** the dependency-free Java baseline passed 5,157 boundary transitions, 10,000 seeded property samples, 100 concurrent in-process reservation attempts and 40 concurrent HTTP requests for 16 tickets. The test suite also caught obvious incorrect implementations but missed the intentionally unsampled edge. See the [initial evidence](docs/evidence/initial-java-run.json), a historical Java 21 run from before the formal tools were installed: its Lean and OpenJML results are `NOT_RUN`, and its file hashes no longer match the current sources.
+
+**Measured CI baseline (Java 21, 26 December 2026):** the [Java quality-gate run](https://github.com/stephanj/proof-driven-development/actions/runs/51922879109) passed all seven tests and killed all four PIT mutants (100% for the isolated ticket policy). The [formal verification run](https://github.com/stephanj/proof-driven-development/actions/runs/51922879029) observed all outcomes shown in the table, including the hidden edge passing the sampled tests and being rejected by OpenJML. The broken Lean model also failed its proof check. **Java 27 rerun (Temurin 27.0.1.1, 26 December 2026):** the [Java quality-gate run](https://github.com/stephanj/proof-driven-development/actions/runs/51923296274) also passed all seven tests, including ArchUnit, and killed 4/4 PIT mutants (100%). The [formal verification run](https://github.com/stephanj/proof-driven-development/actions/runs/51923296284) observed the same outcomes for all five experiments. OpenJML retains its bundled Java 21 source-verification toolchain. The [complete Java 27 result](docs/evidence/java-27-ci-run.json), including Lean and OpenJML logs, comes from the CI run on commit `5f54230` and is kept here because CI artifacts expire. These runs predate the inventory contracts, feasibility check and specification freeze. Inspect the proof and solver logs to distinguish a verification rejection from an infrastructure error.
 
 This engineered test case demonstrates the distinction between finite testing and formal contract coverage; it is not statistical proof that formal verification always outperforms tests. Once we know the counterexample, it belongs in the regression suite too.
 
-### Run the experiment yourself
-
-Requirements: Java 27 (latest GA as of December 2026), Maven, Python 3, Lean and OpenJML (bundled Java 21). The full walk-through includes setup instructions, a real HTTP demo, scripts, reproducible defects, and evidence collection: **[hands-on lab guide](docs/LAB.md)**.
-
-```bash
-./scripts/quick-check.sh
-./scripts/serve.sh 2700 8080
-# In another terminal: curl -i -X POST http://127.0.0.1:8080/tickets/reserve
-
-# With all verification tools installed:
-./scripts/verify-all.sh
-python3 scripts/experiments.py --require-formal
-```
-
-The application is intentionally pure/in-memory at the policy boundary, bound to loopback, and single-JVM for inventory. It is not a production-ready registration service. The scripts fail closed when formal tools are missing; CI definitions provide separate Java and formal verification jobs.
-
-### Conclusion
+## Conclusion
 
 Spec-Driven Development sets the direction. Proof-Driven Development strengthens selected parts of the verification process. Static analysis, unit and integration tests, mutation tests, architectural checks, formal proofs and human review all remain complementary.
 
@@ -282,90 +334,13 @@ Formal verification has traditionally involved specialist expertise and signific
 
 **From Developer to Builder — with independently checkable evidence for critical software properties.**
 
+**Using .NET?** See [Applying the same approach to C# and .NET](docs/DOTNET.md), a proposed variant that has not been built here.
 
-## Appendix: Applying the same approach to C# and .NET
+## License
 
-PDD is language-independent. The same SDD requirements, architecture decisions, traceability, independent proof review and traditional quality gates apply to .NET teams. This is a proposed C# variant; the executable project in this repository is Java, and the .NET example below has not been built or verified here.
+[MIT + No Capture License (MITNC-1.1)](LICENSE): MIT-style permissions for everyone except AI labs whose conduct meets the exclusion criteria in Section 2. Because of that exclusion it is source-available, not OSI-approved open source.
 
-### Equivalent quality gates
-
-| Quality gate | Java in this lab | C# / .NET equivalent |
-| --- | --- | --- |
-| Compiler and static analysis | javac, SpotBugs | [Roslyn analyzers](https://learn.microsoft.com/en-us/dotnet/fundamentals/productivity/code-analysis), nullable analysis, warnings as errors; optionally Sonar |
-| Formatting and linting | Checkstyle | [dotnet format](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-format), .editorconfig, StyleCop analyzers |
-| Unit and integration tests | JUnit 5 | xUnit.net, NUnit or MSTest; ASP.NET Core integration tests |
-| Property-based tests | jqwik | [FsCheck](https://fscheck.github.io/FsCheck/) |
-| Real service and container integration | Java HTTP client / JUnit | HttpClient, ASP.NET Core test host, [Testcontainers for .NET](https://dotnet.testcontainers.org/) |
-| Browser E2E | Playwright (proposed) | [Playwright for .NET](https://playwright.dev/dotnet/) |
-| Architectural constraints | ArchUnit | [TNG ArchUnitNET](https://github.com/TNG/ArchUnitNET) |
-| Mutation testing | PIT | [Stryker.NET](https://stryker-mutator.io/stryker-net/) |
-| Security scanning | OpenGrep, Gitleaks, Trivy (proposed) | Same cross-platform gates; .NET dependency vulnerability auditing |
-| Mathematical model | Lean 4 | Lean 4 |
-| Implementation verification | JML + OpenJML (Java source) | [LeanCIL](https://github.com/NethermindEth/LeanCIL) (supported compiled .NET CIL) |
-
-### Formal verification of .NET implementations with LeanCIL
-
-The equivalent isolated C# booking policy could look like this:
-
-```csharp
-public static int Reserve(int registered, int capacity)
-{
-    return registered < capacity ? registered + 1 : registered;
-}
-```
-
-The same approved REQ-001 through REQ-003 apply for every valid input: `0 <= registered <= capacity`; no negative counts or overbooking; accept one when space is available; preserve the count when sold out.
-
-LeanCIL offers a different implementation-level verification route than the Java experiment. It extracts the compiled Common Intermediate Language (CIL) instructions from a .NET assembly, translates supported instructions to an explicit semantics in Lean, and checks the requested method property with the Lean kernel.
-
-```mermaid
-%%{init: {"flowchart": {"htmlLabels": false, "nodeSpacing": 25, "rankSpacing": 35}}}%%
-flowchart TD
-    S["Approved<br/>requirements"] --> P["Formal<br/>Lean contract"]
-    S --> C["C# source"]
-    C --> A["Compiled CIL<br/>assembly"]
-    A --> E["LeanCIL<br/>extraction"]
-    E --> M["Lean model<br/>of CIL"]
-    P --> V["Lean kernel<br/>proof check"]
-    M --> V
-    A --> T[".NET tests<br/>quality gates"]
-    V --> R["verified.json<br/>proof evidence"]
-    R --> H["Traceability<br/>and review"]
-    T --> H
-    classDef pdd fill:#146b5d,stroke:#41d6a5,color:#ffffff,stroke-width:2px;
-    class P,E,M,V,R pdd;
-```
-
-The colored nodes are the supplementary PDD verification steps. C# and .NET teams retain their established software quality practices.
-
-The LeanCIL project documents extraction, proof replay, axiom checks and a `verified.json` report tied to the compiled assembly identity. Its documented setup currently pins Lean 4.35.0 and .NET SDK 11.0.100; use the versions in the chosen LeanCIL checkout, independently of this Java lab's Lean version.
-
-### Proposed .NET hands-on experiment
-
-1. Freeze the same requirements and C# method contract, including input bounds.
-2. Build the isolated policy in a .NET assembly with warnings treated as errors.
-3. Run formatting, unit, property, architecture, integration and mutation checks.
-4. Use `leancil list` to identify the canonical method signature. Extract the actual compiled method with `leancil extract`, then check the corresponding reviewed Lean proof using `leancil verify`. Retain the report and assembly hash.
-5. Introduce the same controlled defects in disposable copies, rebuild the assembly, extract it again, and require independent verification with the original contract.
-6. Compare observed Java and .NET verification evidence without weakening requirements, disabling tests or changing the proof target to hide a failure.
-
-An illustrative CI command sequence (assuming the appropriate local tools and test projects have been set up):
-
-```bash
-dotnet format --verify-no-changes
-dotnet build -warnaserror
-dotnet test
-dotnet stryker
-# Use LeanCIL's documented list, extract and verify commands
-# with the actual assembly, canonical signature and reviewed proof.
-```
-
-As with OpenJML, the proof is only as meaningful as the approved property and its assumptions. LeanCIL's supported CIL subset is not the whole CLR/JIT: concurrency, garbage collection, floating-point arithmetic and arbitrary external calls are outside its documented guarantees or supported subset. It does not by itself establish the safety or compliance of the entire .NET application. Start with pure, critical business logic and keep integration and concurrency quality gates.
-
-**The underlying idea is unchanged: SDD establishes the requirements; PDD supplements the existing quality pipeline with independently checkable proof evidence for selected properties.**
-
-
-### References
+## References
 
 - [Lean 4 documentation](https://lean-lang.org/doc/reference/latest/)
 - [OpenJML deductive verification](https://www.openjml.org/tutorial/Introduction)
