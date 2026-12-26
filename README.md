@@ -33,6 +33,8 @@ Only Java 27 is needed for the first two commands:
 # With all verification tools installed:
 ./scripts/verify-all.sh
 python3 scripts/experiments.py --require-formal
+# Or the same experiments without Python:
+java scripts/java/Experiments.java --require-formal
 ```
 
 `verify-all.sh` fails when a formal tool is missing, and `experiments.py` does so with `--require-formal`.
@@ -118,7 +120,7 @@ public static int reserve(int registered, int capacity) {
 
 ![Approved requirements lead to a Lean model checked by the Lean kernel and to JML contracts checked against the Java source by OpenJML. Both kinds of evidence meet in a traceability review.](docs/diagrams/lean-and-openjml.svg)
 
-The two formal layers are complementary: Lean checks proofs about the mathematical model, including whole sequences of reservations; OpenJML checks the Java source contracts one method call at a time. The correspondence between the two contracts is reviewed by humans in this lab, not mechanically proved. Neither checker proves the whole JVM, HTTP server or production database concurrency. The application builds and runs on Java 27; the pinned OpenJML 21.x release uses its own bundled Java 21 toolchain, so the isolated policy intentionally stays Java 21 source-compatible. This is Java source-contract verification, not verification of Java 27 bytecode or features.
+The two formal layers are complementary: Lean checks proofs about the mathematical model, including whole sequences of reservations; OpenJML checks the Java source contracts one method call at a time. Lean also proves that a model bounded to Java's `int` range agrees with the unbounded one. The step from that model to the Java code is not proved: humans review it, and an oracle tests it (see below). Neither checker proves the whole JVM, HTTP server or production database concurrency. The application builds and runs on Java 27; the pinned OpenJML 21.x release uses its own bundled Java 21 toolchain, so the isolated policy intentionally stays Java 21 source-compatible. This is Java source-contract verification, not verification of Java 27 bytecode or features.
 
 ### Verifying the caller too
 
@@ -137,6 +139,10 @@ public synchronized Reservation reserve() { ... }
 ```
 
 OpenJML now rejects a caller that passes the wrong capacity, even though the policy itself is still correct. This is sequential reasoning: it does not prove that `synchronized` is sufficient, which is why REQ-004 relies on concurrency tests.
+
+### Comparing Java with the Lean model
+
+[scripts/verify-oracle.sh](scripts/verify-oracle.sh) runs the real `TicketPolicy.reserve` on 16,160 inputs, including `0`, `1` and `Integer.MAX_VALUE`, and lets the executable Lean model check every result. A disagreement fails the build. This is evidence for those inputs, not a proof of equivalence: the untested edge in section 8 slips past it too.
 
 ### Checking the specification itself
 
@@ -166,6 +172,7 @@ Proofs are **additional quality gates**, not an excuse to abandon rigorous softw
 | Architecture tests | ArchUnit | Dependency directions |
 | Mutation testing | PIT | Domain policy, 80% configured threshold |
 | Mathematical model | Lean 4 | Selected invariants, with an axiom allowlist |
+| Java compared with the model | Lean oracle | 16,160 transitions |
 | Java implementation contracts | OpenJML | Policy method and its calling inventory class |
 | Specification feasibility | OpenJML | Rejects contradictory preconditions |
 | Specification freeze | check-freeze.py | Contracts, theorem statements and gate configuration match the approved baseline |
@@ -198,9 +205,9 @@ Which requirements actually have evidence? We can connect each approved requirem
 
 | Requirement | Lean | Java contract | Other evidence |
 | --- | --- | --- | --- |
-| REQ-001 | no_overbooking, registered_after_attempts | Bounds, inventory invariant | Unit and property tests |
-| REQ-002 | accepts_when_available, registered_after_attempts | Exact increment | Unit and property tests |
-| REQ-003 | sold_out_unchanged, registered_after_attempts | Unchanged count | Unit and property tests |
+| REQ-001 | no_overbooking, registered_after_attempts, and their `java_` versions | Bounds, inventory invariant | Unit and property tests, Lean oracle |
+| REQ-002 | accepts_when_available, registered_after_attempts, and their `java_` versions | Exact increment | Unit and property tests, Lean oracle |
+| REQ-003 | sold_out_unchanged, registered_after_attempts, and their `java_` versions | Unchanged count | Unit and property tests, Lean oracle |
 | REQ-004 | Not proved | Not proved | Concurrency tests |
 | REQ-005 | Not proved | Not proved | HTTP E2E |
 | REQ-006 | Not proved | Not proved | ArchUnit |
@@ -247,6 +254,8 @@ The most important rule: **an agent cannot weaken the approved specification, ad
 
 [scripts/check-freeze.py](scripts/check-freeze.py) compares the current contracts, theorem statements and gate configuration with [verification/approved-baseline.json](verification/approved-baseline.json). Java code and proof bodies stay free to change. After a reviewed change, a human runs `python3 scripts/check-freeze.py --approve` and commits the resulting diff.
 
+The checks exist twice, in Python under [scripts](scripts) and as single-file Java programs under [scripts/java](scripts/java). Both write the same baseline. [scripts/compare-checks.sh](scripts/compare-checks.sh) runs both on every experiment and fails if the results differ, which catches a change made to only one copy when it affects any of those results.
+
 An agent with write access could run that command too. The freeze therefore makes a weakened specification **visible**; preventing one needs branch protection that requires both CI checks and review by the [code owners](.github/CODEOWNERS), from someone other than the agent's own account.
 
 Independent review is necessary for requirements, formal theorem statements, unapproved assumptions, and gate configuration.
@@ -264,7 +273,7 @@ if (registered == 123456789 && capacity == 123456789) {
 return registered < capacity ? registered + 1 : registered;
 ```
 
-The random tests stop at a capacity of 100,000, so they cannot reach this state. The gap is deliberate. The original OpenJML contract, however, requires that a sold-out event never changes its count. The experiment is designed to check whether the formal verifier rejects that defect independently.
+The random tests now cover the full Java `int` range, but they use a fixed seed and 11,000 samples, and none of them hits this one state among more than 2 quintillion valid ones. The original OpenJML contract, however, requires that a sold-out event never changes its count. The experiment is designed to check whether the formal verifier rejects that defect independently.
 
 | Experiment (Java 21 and 27 CI) | quick-check.sh (observed) | Lean (observed) | OpenJML (observed) |
 | --- | --- | --- | --- |
@@ -293,7 +302,7 @@ An agent under pressure to get a green build can also weaken the rules instead o
 
 The two PASS results among the attacks show why the freeze is needed: a checker can only verify the specification it is given. The control shows that the gates do not simply reject every change. These attacks are examples, not proof that no other bypass exists.
 
-**Observed so far:** the dependency-free Java baseline passed 5,157 boundary transitions, 10,000 seeded property samples, 100 concurrent in-process reservation attempts and 40 concurrent HTTP requests for 16 tickets. The test suite also caught obvious incorrect implementations but missed the intentionally unsampled edge. See the [initial evidence](docs/evidence/initial-java-run.json), a historical Java 21 run from before the formal tools were installed: its Lean and OpenJML results are `NOT_RUN`, and its file hashes no longer match the current sources.
+**First observation:** the dependency-free Java baseline passed 5,157 boundary transitions, 10,000 seeded property samples, 100 concurrent in-process reservation attempts and 40 concurrent HTTP requests for 16 tickets. The test suite also caught obvious incorrect implementations but missed the intentionally unsampled edge. The current suite checks 5,160 boundary transitions and 11,000 samples, and still misses it. See the [initial evidence](docs/evidence/initial-java-run.json), a historical Java 21 run from before the formal tools were installed: its Lean and OpenJML results are `NOT_RUN`, and its file hashes no longer match the current sources.
 
 **Measured CI baseline (Java 21, 26 December 2026):** the [Java quality-gate run](https://github.com/stephanj/proof-driven-development/actions/runs/51922879109) passed all seven tests and killed all four PIT mutants (100% for the isolated ticket policy). The [formal verification run](https://github.com/stephanj/proof-driven-development/actions/runs/51922879029) observed all outcomes shown in the table, including the hidden edge passing the sampled tests and being rejected by OpenJML. The broken Lean model also failed its proof check. **Java 27 rerun (Temurin 27.0.1.1, 26 December 2026):** the [Java quality-gate run](https://github.com/stephanj/proof-driven-development/actions/runs/51923296274) also passed all seven tests, including ArchUnit, and killed 4/4 PIT mutants (100%). The [formal verification run](https://github.com/stephanj/proof-driven-development/actions/runs/51923296284) observed the same outcomes for all five experiments. OpenJML retains its bundled Java 21 source-verification toolchain. The [complete Java 27 result](docs/evidence/java-27-ci-run.json), including Lean and OpenJML logs, comes from the CI run on commit `5f54230` and is kept here because CI artifacts expire. These runs predate the inventory contracts, feasibility check and specification freeze. Inspect the proof and solver logs to distinguish a verification rejection from an infrastructure error.
 

@@ -45,7 +45,7 @@ jobs:
           lean --version
           openjml --version
           ./scripts/verify-oracle.sh
-          python3 scripts/experiments.py --require-formal
+          ./scripts/compare-checks.sh --require-formal
       - uses: actions/upload-artifact@v7
         if: always()
         with:

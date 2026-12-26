@@ -6,7 +6,7 @@ A runnable experiment asking: **can deductive verification detect a requirement 
 
 ## Step 0 — prerequisites
 
-- Java 27 JDK (the quick checks can also use Java 27's compiler module), Bash, Python 3.
+- Java 27 JDK (the quick checks can also use Java 27's compiler module), Bash, Python 3. The checks in `scripts/java` do the same work without Python.
 - Maven 3.9+ (for JUnit, jqwik, ArchUnit, Checkstyle, SpotBugs and PIT).
 - Lean via [elan](https://lean-lang.org/install/) (the repository pins Lean 4.19.0).
 - [OpenJML](https://www.openjml.org/tutorial/Installation), 21.x (bundled Java 21 verification toolchain; the pure policy remains Java 21 source-compatible): download the matching OS release from [OpenJML releases](https://github.com/OpenJML/OpenJML/releases) and make its executable available on PATH.
@@ -18,6 +18,7 @@ Read `docs/SPEC.md` before reading code. Review and approve it, the ADR, the Lea
 
 ```bash
 python3 scripts/check-freeze.py
+# Or: java scripts/java/CheckFreeze.java
 ```
 
 This compares the specification, JML contracts, Lean theorem statements and gate configuration with `verification/approved-baseline.json`. After a reviewed change, a human runs it with `--approve` and commits the diff. Agents must not.
@@ -28,7 +29,7 @@ This compares the specification, JML contracts, Lean theorem statements and gate
 ./scripts/quick-check.sh
 ```
 
-This compiles code with strict javac warnings, checks 5,157 unit/boundary transitions, 10,000 seeded property samples, the application and 100 concurrent attempts, and tests the actual HTTP service over loopback, including 40 simultaneous attempts for 16 tickets. No Maven dependencies are needed.
+This compiles code with strict javac warnings, checks 5,160 unit/boundary transitions, 11,000 seeded property samples, the application and 100 concurrent attempts, and tests the actual HTTP service over loopback, including 40 simultaneous attempts for 16 tickets. No Maven dependencies are needed.
 
 ## Step 3 — Launch and use the real API
 
@@ -74,7 +75,7 @@ These are configured and version-pinned in Maven. Maven dependencies require acc
 ./scripts/verify-jml.sh
 ```
 
-Lean proves the Nat model of one reservation transition and, by induction, of any number of serialized attempts; OpenJML ESC checks `TicketPolicy` and its caller `TicketInventory` against JML, and rejects contradictory preconditions. **Lean does not verify Java bytecode here.** The contract mapping is human-reviewed, not itself mechanically proved. `check-axioms.py` fails if a theorem named in the traceability file is missing or depends on an axiom outside the allowlist. Neither checker proves the HTTP server or concurrency correctness here.
+Lean proves the Nat model of one reservation transition and, by induction, of any number of serialized attempts; OpenJML ESC checks `TicketPolicy` and its caller `TicketInventory` against JML, and rejects contradictory preconditions. **Lean does not verify Java bytecode here.** The contract mapping is human-reviewed, not itself mechanically proved. `./scripts/verify-oracle.sh` tests it by comparing the Java method with the executable Lean model on 16,160 transitions. `check-axioms.py` fails if a theorem named in the traceability file is missing or depends on an axiom outside the allowlist. Neither checker proves the HTTP server or concurrency correctness here.
 
 ## Step 6 — Challenge the hypothesis
 
@@ -96,7 +97,9 @@ Expected outcomes (hypotheses; inspect evidence):
 
 The runner also checks the specification freeze for each defect. It accepts the three Java defects, because they leave the contracts intact, and rejects the changed Lean model.
 
-Seven `attack-*` experiments then weaken the specification or the checker instead of the code, and `honest-new-proof` is a control that must pass. See "Attacking the specification" in the README for the expected outcomes. The freeze results need only Python, so they also run in the Java workflow.
+Seven `attack-*` experiments then weaken the specification or the checker instead of the code, and `honest-new-proof` is a control that must pass. See "Attacking the specification" in the README for the expected outcomes. The freeze results need no formal tools, so they also run in the Java workflow.
+
+`java scripts/java/Experiments.java --require-formal` runs the same experiments with the Java checks. `./scripts/compare-checks.sh --require-formal` runs both versions and fails if they disagree. Change both versions together.
 
 The decisive case is the isolated, legal-input defect outside the test sample. It cannot be caught merely by checking that an unrelated Lean model still has proofs. OpenJML is the separate implementation-level gate. A negative tool exit must also be inspected: timeout or unrelated tooling errors are not evidence of a rejected theorem.
 
