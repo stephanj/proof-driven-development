@@ -6,6 +6,10 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    ignore:
+      # jqwik >= 1.10 adds an Anti-AI Usage Clause and notes stdout output may confuse coding agents.
+      - dependency-name: "net.jqwik:jqwik"
+        versions: [">= 1.10.0"]
     groups:
       maven-minor:
         patterns: ["*"]
