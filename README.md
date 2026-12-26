@@ -34,7 +34,11 @@ flowchart TD
     V --> E
     L --> E
     E --> H["Human review<br/>and release"]
+    classDef pdd fill:#146b5d,stroke:#41d6a5,color:#ffffff,stroke-width:2px;
+    class F,P,V,L pdd;
 ```
+
+**Diagram key:** teal nodes indicate the additional PDD formal verification steps (Lean, JML and OpenJML). Other nodes remain part of the existing SDD and quality workflow.
 
 A passing proof can only establish what was formalized, under its assumptions. A proof of the wrong requirement is still a proof of the wrong thing. The approved requirements and constraints must therefore remain independent of agent-generated implementation and proof work.
 
@@ -116,6 +120,8 @@ flowchart TD
     O --> I["Java contract<br/>evidence"]
     P --> R["Traceability<br/>review"]
     I --> R
+    classDef pdd fill:#146b5d,stroke:#41d6a5,color:#ffffff,stroke-width:2px;
+    class M,C,K,O,P,I pdd;
 ```
 
 The two formal layers are complementary: Lean checks proofs about the mathematical model; OpenJML checks the Java source contracts. The correspondence between the two contracts is reviewed by humans in this lab, not mechanically proved. Neither checker proves the whole JVM, HTTP server or production database concurrency.
@@ -157,6 +163,8 @@ flowchart TD
     G -- "No" --> X["Investigate<br/>fix and re-run"]
     X --> C
     G -- "Yes" --> E["Retain evidence<br/>and review"]
+    classDef pdd fill:#146b5d,stroke:#41d6a5,color:#ffffff,stroke-width:2px;
+    class F pdd;
 ```
 
 Testing detects concrete failures. Mutation testing assesses how effectively tests detect generated mutants. Deductive verification can establish a property across its specified input domain, subject to the model, assumptions and trusted verification tools.
@@ -213,6 +221,8 @@ flowchart TD
     R --> P
     D -- "Yes" --> E["Reviewed<br/>release<br/>evidence"]
     R -. "Spec change?" .-> H
+    classDef pdd fill:#146b5d,stroke:#41d6a5,color:#ffffff,stroke-width:2px;
+    class P,V pdd;
 ```
 
 The most important rule: **an agent cannot weaken the approved specification, admit unfinished proofs, disable quality gates or remove a failing test merely to get a green build.**
