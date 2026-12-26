@@ -17,22 +17,23 @@ This is a hands-on, reproducible experiment, not the actual Devoxx registration 
 Traditional quality engineering starts with requirements, specifications, architecture and testable acceptance criteria. The proposal is to formalize critical, suitable properties **before** implementation, while retaining all traditional quality gates.
 
 ```mermaid
+%%{init: {"flowchart": {"htmlLabels": false, "nodeSpacing": 25, "rankSpacing": 35}}}%%
 flowchart TD
-    R["Business and regulatory requirements"] --> S["Approved specification · SPEC.md"]
-    S --> B["Backlog tasks and acceptance criteria"]
-    S --> A["Architecture decisions · ADRs"]
-    S --> F["Formal properties · Lean + JML"]
-    B --> I["Implementation agent · Java"]
+    R["Business and<br/>regulatory<br/>requirements"] --> S["Approved spec<br/>SPEC.md"]
+    S --> B["Backlog tasks<br/>Acceptance<br/>criteria"]
+    S --> A["Architecture<br/>decisions<br/>ADRs"]
+    S --> F["Formal rules<br/>Lean + JML"]
+    B --> I["Java<br/>implementation<br/>agent"]
     A --> I
     F --> I
     F --> P["Proof agent"]
-    I --> Q["Traditional quality gates"]
-    I --> V["Implementation verification · OpenJML"]
-    P --> L["Model proof verification · Lean kernel"]
-    Q --> E["Release evidence"]
+    I --> Q["Traditional<br/>quality gates"]
+    I --> V["OpenJML<br/>Java checks"]
+    P --> L["Lean kernel<br/>model proofs"]
+    Q --> E["Release<br/>evidence"]
     V --> E
     L --> E
-    E --> H["Human review and release decision"]
+    E --> H["Human review<br/>and release"]
 ```
 
 A passing proof can only establish what was formalized, under its assumptions. A proof of the wrong requirement is still a proof of the wrong thing. The approved requirements and constraints must therefore remain independent of agent-generated implementation and proof work.
@@ -55,11 +56,12 @@ The full specification and assumptions live in [docs/SPEC.md](docs/SPEC.md). Onl
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Available: capacity > registered
-    Available --> Available: reserve / increment, seats remain
-    Available --> SoldOut: reserve / last seat
-    SoldOut --> SoldOut: reserve / reject
-    [*] --> SoldOut: capacity = 0
+    state "Sold out" as SoldOut
+    [*] --> Available: cap > count
+    Available --> Available: reserve / +1
+    Available --> SoldOut: last seat / +1
+    SoldOut --> SoldOut: reserve / deny
+    [*] --> SoldOut: cap = 0
 ```
 
 The deliberately modest architecture is a Java 21 HTTP service with a synchronized in-memory ticket inventory and an isolated, pure reservation policy. The HTTP API is executable, including concurrent requests.
@@ -103,15 +105,16 @@ public static int reserve(int registered, int capacity) {
 ```
 
 ```mermaid
-flowchart LR
-    S["Approved requirements"] --> M["Lean model and theorems"]
+%%{init: {"flowchart": {"htmlLabels": false, "nodeSpacing": 25, "rankSpacing": 35}}}%%
+flowchart TD
+    S["Approved<br/>requirements"] --> M["Lean model<br/>and theorems"]
     S --> C["JML contracts"]
     M --> K["Lean kernel"]
     C --> O["OpenJML ESC"]
     J["Java source"] --> O
-    K --> P["Model proof evidence"]
-    O --> I["Java contract evidence"]
-    P --> R["Review with requirement traceability"]
+    K --> P["Model proof<br/>evidence"]
+    O --> I["Java contract<br/>evidence"]
+    P --> R["Traceability<br/>review"]
     I --> R
 ```
 
@@ -141,19 +144,19 @@ Proofs are **additional quality gates**, not an excuse to abandon rigorous softw
 | Performance and browser testing | Gatling, Playwright | Proposed extension; no browser application in this lab |
 
 ```mermaid
+%%{init: {"flowchart": {"htmlLabels": false, "nodeSpacing": 25, "rankSpacing": 35}}}%%
 flowchart TD
-    C["Code + contracts + tests"] --> S["Static checks and security"]
-    C --> T["Unit · property · integration · E2E"]
-    C --> A["Architecture and concurrency tests"]
-    T --> M["Mutation analysis"]
-    C --> F["Lean model and OpenJML contract checks"]
-    S --> G{"All required gates pass?"}
+    C["Code, contracts<br/>and tests"] --> S["Static and<br/>security<br/>analysis"]
+    C --> T["Unit, property,<br/>integration<br/>and E2E tests"]
+    S --> A["Architecture<br/>and concurrency<br/>tests"]
+    T --> M["Mutation<br/>analysis"]
+    C --> F["Lean model<br/>OpenJML<br/>contracts"]
+    A --> G{"All gates<br/>pass?"}
     M --> G
-    A --> G
     F --> G
-    G -- "No" --> X["Investigate · fix · re-run"]
+    G -- "No" --> X["Investigate<br/>fix and re-run"]
     X --> C
-    G -- "Yes" --> E["Retain evidence and review"]
+    G -- "Yes" --> E["Retain evidence<br/>and review"]
 ```
 
 Testing detects concrete failures. Mutation testing assesses how effectively tests detect generated mutants. Deductive verification can establish a property across its specified input domain, subject to the model, assumptions and trusted verification tools.
@@ -197,18 +200,19 @@ This repository contains illustrative backlog task files and an ADR. It does not
 ## 7. A new agentic engineering pattern: the Proof-Driven Builder Loop
 
 ```mermaid
+%%{init: {"flowchart": {"htmlLabels": false, "nodeSpacing": 25, "rankSpacing": 35}}}%%
 flowchart TD
-    H["Human approves specification and contracts"] --> I["Implementation agent"]
-    H --> P["Verification / proof agent"]
-    I --> Q["Test and analyse"]
-    P --> V["Independently verify"]
-    Q --> D{"Required evidence satisfied?"}
+    H["Human approves<br/>spec and<br/>contracts"] --> I["Java<br/>coding agent"]
+    H --> P["Verification<br/>proof agent"]
+    I --> Q["Test and<br/>analyse"]
+    P --> V["Independent<br/>verification"]
+    Q --> D{"Required<br/>evidence<br/>satisfied?"}
     V --> D
-    D -- "No" --> R["Diagnose failure · refine implementation or proof"]
+    D -- "No" --> R["Diagnose<br/>refine code<br/>or proof"]
     R --> I
     R --> P
-    D -- "Yes" --> E["Reviewed release evidence"]
-    R -. "Specification change needed?" .-> H
+    D -- "Yes" --> E["Reviewed<br/>release<br/>evidence"]
+    R -. "Spec change?" .-> H
 ```
 
 The most important rule: **an agent cannot weaken the approved specification, admit unfinished proofs, disable quality gates or remove a failing test merely to get a green build.**
