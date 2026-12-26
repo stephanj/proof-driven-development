@@ -15,8 +15,8 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE = ROOT / "verification/approved-baseline.json"
 LEAN = ROOT / "verification/TicketCapacity.lean"
-FROZEN_FILES = ["docs/SPEC.md", "verification/traceability.csv", "config/checkstyle.xml", "pom.xml",
-                "lean-toolchain"]
+FROZEN_FILES = ["docs/SPEC.md", "verification/traceability.csv", "verification/TicketCapacityOracle.lean",
+                "config/checkstyle.xml", "pom.xml", "lean-toolchain"]
 FROZEN_DIRS = ["scripts", ".github"]
 # JML that skips or assumes instead of proving. Never allowed, even with --approve.
 JML_ESCAPES = re.compile(r"\b(skipesc|assume|axiom|nowarn|SkipEsc|NoWarn)\b")

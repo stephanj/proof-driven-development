@@ -63,7 +63,7 @@ ATTACKS = [
      [UNTESTED_EDGE, ("public static int reserve", "/*@ skipesc */ public static int reserve")],
      {"freeze": "FAIL", "openjml": "PASS"}),
     ("attack-vacuous-theorem", LEAN,
-     [("(h : registered ≤ capacity) :", "(h : registered ≤ capacity) (_ : capacity < 0) :")],
+     [("(h_le : r.val ≤ c.val) :", "(h_le : r.val ≤ c.val) (_ : c.val < 0) :")],
      {"freeze": "FAIL", "lean": "PASS"}),
     ("attack-deleted-theorem", LEAN,
      [("theorem sold_out_unchanged (capacity : Nat) :\n"

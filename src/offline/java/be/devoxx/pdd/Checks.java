@@ -44,29 +44,57 @@ public final class Checks {
         }
     }
 
-    public static void units() {
-        policy(0, 0);
-        policy(0, 1);
-        policy(2699, 2700);
-        policy(2700, 2700);
-        policy(Integer.MAX_VALUE - 1, Integer.MAX_VALUE);
-        policy(Integer.MAX_VALUE, Integer.MAX_VALUE);
-        for (int cap = 0; cap <= 100; cap++) {
-            for (int count = 0; count <= cap; count++) {
-                policy(count, cap);
-            }
-        }
-        System.out.println("PASS: unit/boundary checks (5157 transitions)");
+    @FunctionalInterface
+    private interface TransitionConsumer {
+        void accept(int registered, int capacity);
     }
 
-    public static void boundedProperties() {
+    private static void forEachBoundaryInput(TransitionConsumer consumer) {
+        consumer.accept(0, 0);
+        consumer.accept(0, 1);
+        consumer.accept(1, 1);
+        consumer.accept(2699, 2700);
+        consumer.accept(2700, 2700);
+        consumer.accept(0, Integer.MAX_VALUE);
+        consumer.accept(1, Integer.MAX_VALUE);
+        consumer.accept(Integer.MAX_VALUE - 1, Integer.MAX_VALUE);
+        consumer.accept(Integer.MAX_VALUE, Integer.MAX_VALUE);
+        for (int cap = 0; cap <= 100; cap++) {
+            for (int count = 0; count <= cap; count++) {
+                consumer.accept(count, cap);
+            }
+        }
+    }
+
+    private static void forEachPropertyInput(TransitionConsumer consumer) {
         Random random = new Random(42L);
         for (int i = 0; i < 10_000; i++) {
             int cap = random.nextInt(100_001);
             int count = i % 2 == 0 ? cap : random.nextInt(cap + 1);
-            policy(count, cap);
+            consumer.accept(count, cap);
         }
-        System.out.println("PASS: 10000 seeded property samples (capacity <= 100000)");
+        for (int i = 0; i < 1_000; i++) {
+            int cap = 1 + random.nextInt(Integer.MAX_VALUE);
+            int count = i % 2 == 0 ? cap : random.nextInt(cap);
+            consumer.accept(count, cap);
+        }
+    }
+
+    public static void units() {
+        forEachBoundaryInput(Checks::policy);
+        System.out.println("PASS: unit/boundary checks (5160 transitions)");
+    }
+
+    public static void boundedProperties() {
+        forEachPropertyInput(Checks::policy);
+        System.out.println("PASS: 11000 seeded property samples (including full Java int range)");
+    }
+
+    public static void emitOracleVectors() {
+        TransitionConsumer emit = (registered, capacity) ->
+                System.out.println(registered + " " + capacity + " " + TicketPolicy.reserve(registered, capacity));
+        forEachBoundaryInput(emit);
+        forEachPropertyInput(emit);
     }
 
     public static void integration() {
@@ -167,6 +195,10 @@ public final class Checks {
     }
 
     public static void main(String[] args) throws Exception {
+        if (args.length == 1 && "--oracle".equals(args[0])) {
+            emitOracleVectors();
+            return;
+        }
         units();
         boundedProperties();
         integration();
