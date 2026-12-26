@@ -30,6 +30,12 @@ LEAN_COMMANDS = re.compile(r"\b(variable|include|omit|namespace|section|end|open
                            r"theorem|lemma|def|abbrev|opaque|structure|class|inductive|mutual|deriving|"
                            r"example|local|scoped)\b|#")
 LEAN_COMMENT = re.compile(r"/-.*?-/|--[^\n]*", re.S)
+# Plain version numbers may change, so a dependency upgrade is judged by the other gates and a reviewer.
+# Branches, SHAs, ranges and properties are not plain versions and stay frozen.
+VERSIONS = {
+    "pom.xml": re.compile(r"(?<=<version>)\d+(?:\.\d+)*(?=</version>)"),
+    ".yml": re.compile(r"(?<=@)v\d+(?:\.\d+)*(?=\s*$)", re.M),
+}
 JAVA_TOKEN = re.compile(r'"""(?:\\.|[^\\])*?"""|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\''
                         r"|/\*.*?\*/|//[^\n]*", re.S)
 JML_START = re.compile(r"(?:/\*|//)(?:[+-]\w+)*@")
@@ -37,6 +43,15 @@ JML_START = re.compile(r"(?:/\*|//)(?:[+-]\w+)*@")
 
 def squash(text):
     return " ".join(text.split())
+
+
+def fingerprint(path):
+    """SHA-256 of a frozen file, ignoring plain version numbers of dependencies and actions."""
+    content = path.read_bytes()
+    pattern = VERSIONS.get(path.name) or VERSIONS.get(path.suffix)
+    if pattern:
+        content = pattern.sub("*", content.decode()).encode()
+    return hashlib.sha256(content).hexdigest()
 
 
 def jml_contracts(path, errors):
@@ -95,7 +110,7 @@ def current(errors):
     return {
         "jml_contracts": java,
         "lean_statements": lean_statements(errors),
-        "sha256": {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+        "sha256": {p.relative_to(ROOT).as_posix(): fingerprint(p)
                    for p in sorted(files)},
     }
 
