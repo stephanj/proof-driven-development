@@ -1,0 +1,8 @@
+requirement_id,lean_theorem,java_jml_contract,runtime_gate
+REQ-001,no_overbooking,bounds,PolicyTest;PolicyPropertiesTest
+REQ-002,accepts_when_available,increment,PolicyTest;PolicyPropertiesTest
+REQ-003,sold_out_unchanged,unchanged,PolicyTest;PolicyPropertiesTest
+REQ-004,NOT_PROVED,NOT_PROVED,InventoryTest;TicketHttpTest
+REQ-005,NOT_PROVED,NOT_PROVED,TicketHttpTest
+REQ-006,NOT_PROVED,NOT_PROVED,ArchitectureTest
+REQ-007,NOT_PROVED,NOT_PROVED,InventoryTest

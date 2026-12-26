@@ -1,0 +1,30 @@
+name: Java quality gates
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  java:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: ./scripts/quick-check.sh
+      - run: mvn -B clean verify
+      - run: mvn -B org.pitest:pitest-maven:mutationCoverage
+      - run: python3 scripts/experiments.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: java-evidence
+          path: |
+            target/surefire-reports/
+            target/pit-reports/
+            target/checkstyle-result.xml
+            target/spotbugsXml.xml
+            reports/experiments.json

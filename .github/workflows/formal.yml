@@ -1,0 +1,50 @@
+name: Formal verification
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  formal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install pinned Lean release
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/lean"
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/lean/lean.tar.zst" 'https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst'
+          tar --zstd -xf "$RUNNER_TEMP/lean/lean.tar.zst" -C "$RUNNER_TEMP/lean"
+          lean_exec="$(find "$RUNNER_TEMP/lean" -type f -path '*/bin/lean' -print -quit)"
+          test -x "$lean_exec"
+          dirname "$lean_exec" >> "$GITHUB_PATH"
+      - name: Install checksum-verified OpenJML release
+        shell: bash
+        run: |
+          set -euo pipefail
+          dest="$RUNNER_TEMP/openjml"
+          mkdir -p "$dest"
+          curl --fail --location --retry 3 -o "$dest/openjml.zip" 'https://github.com/OpenJML/OpenJML/releases/download/21.0.29/openjml-ubuntu-24.04-21.0.29.zip'
+          echo '4fd633e1f555399e47bad8bbbe5ee1f4ae682dab74511ae9e4d7f0a10eeb914b  openjml.zip' | (cd "$dest" && sha256sum --check)
+          unzip -q "$dest/openjml.zip" -d "$dest"
+          openjml_exec="$(find "$dest" -type f -name openjml -print -quit)"
+          test -x "$openjml_exec"
+          dirname "$openjml_exec" >> "$GITHUB_PATH"
+      - name: Baseline and controlled defects
+        run: |
+          java -version
+          lean --version
+          openjml --version
+          python3 scripts/experiments.py --require-formal
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: formal-experiment-evidence
+          path: reports/experiments.json

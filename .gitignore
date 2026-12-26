@@ -1,0 +1,8 @@
+target/
+reports/
+.lake/
+*.olean
+*.ilean
+*.class
+.jqwik-database
+__pycache__/

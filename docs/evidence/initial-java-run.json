@@ -1,0 +1,150 @@
+{
+  "timestamp": "2026-12-26T08:23:10.806530+00:00",
+  "input_sha256": {
+    "config/checkstyle.xml": "b46a45991ee2bc80d1b655673823507ae6e2caec2955c59a875ccb9f12d1e3c9",
+    "docs/SPEC.md": "9222eb1a244a2e364881183bd1393768590ffaf1f5ba180a7fab059f837ce7fc",
+    "docs/adr/0001-domain-and-concurrency.md": "c89afa9eaf678334f1184d61e9fcaa2c0b863461584e44d746f6edc11a169f1f",
+    "scripts/experiments.py": "dfbe2d9d4ca4ca9a42cd8aaa6292cfdf37601f5a57276de111af22bf88aa9fd1",
+    "scripts/quick-check.sh": "36174475d3446e283e1754ca14f831d101db97e6ea55a7b38218c4ab9ae9bab3",
+    "scripts/serve.sh": "3110d0040980d770f8e7485b926fbe491a2fd37700a6897f80c8baff5a6d8ace",
+    "scripts/verify-all.sh": "285300817e84d9dfd08839235c45259ed7b6dcc5a2bd6736487310f0bef19373",
+    "scripts/verify-jml.sh": "7ad400f2990eab21189214511df98221df134dcb268943eb7fc7617a1a5b63ec",
+    "scripts/verify-lean.sh": "8b17de0da6e19dcee156511875acaad28cca4f59a5976a86dafc593e9e6c2a21",
+    "src/main/java/be/devoxx/pdd/application/TicketInventory.java": "c4b67b7393453c21701ad8541aab0a101cfdb628bd39bf0db533a34e4204d36b",
+    "src/main/java/be/devoxx/pdd/domain/TicketPolicy.java": "18ce11b6ca1e25729af92ba70a1daf82dab0188a0d2ce767093798f271dea1c3",
+    "src/main/java/be/devoxx/pdd/http/Main.java": "c702ab33ff3d4979c51f7c059d2bb412200fe195747dc38e1b5e2fe2647f7263",
+    "src/main/java/be/devoxx/pdd/http/TicketServer.java": "6b1ecd9d3bc450f5189a4519813e8774fe2151a8da2f30faaed81aac54aac8e6",
+    "src/offline/java/be/devoxx/pdd/Checks.java": "100f10a60fb241c2bdfdd3282ba2f8b06e57cffa6de920cc23cc6acd8040c4b5",
+    "src/test/java/be/devoxx/pdd/ArchitectureTest.java": "f0fa973e77f27cb295ce47a417ec214c1a2cbd1524cb6920bd01a83156abc25a",
+    "src/test/java/be/devoxx/pdd/InventoryTest.java": "34cb87b9ea466959b136ac412f13bad602f08b35dc6950e5ec0d36dd6c1a25d4",
+    "src/test/java/be/devoxx/pdd/PolicyPropertiesTest.java": "f079cd0a2c67d329904a32ae486e17341b8989b8897a3d5424744cbe6fd2e4cc",
+    "src/test/java/be/devoxx/pdd/PolicyTest.java": "ab49adc529bce9e4ce61d5d8ff803c03b7d5dc8ce1cd47889123f3d8f6cb13bb",
+    "src/test/java/be/devoxx/pdd/TicketHttpTest.java": "6c167fd3bd1eda0e11df29af53adeeeb49e9a8a4f9adc53f233ae719bbe6c63b",
+    "verification/TicketCapacity.lean": "b06c6e7fac0341f16e4583b6206d099126d05d1eb0fb14812f995fb765ac495b",
+    "verification/traceability.csv": "8533d12c8ca3593e9f49a02f4111b7cd89ddbfbc544539a7b5fc841a443d5df2",
+    "pom.xml": "2625b6065a08dc93067e899ae01af08954def581d5b06d1c96de9f33f3f64231",
+    "lean-toolchain": "55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea"
+  },
+  "outcomes": [
+    {
+      "experiment": "baseline",
+      "gate": "java",
+      "expected": "PASS",
+      "observed": "PASS",
+      "returncode": 0,
+      "log": "PASS: unit/boundary checks (5157 transitions)\nPASS: 10000 seeded property samples (capacity <= 100000)\nPASS: application integration\nPASS: concurrency (100 contenders, 32 accepted)\nPASS: HTTP end-to-end (real loopback requests)\nPASS: concurrent HTTP E2E (40 requests, 16 accepted, 24 sold out)\n"
+    },
+    {
+      "experiment": "baseline",
+      "gate": "lean",
+      "expected": "PASS",
+      "observed": "NOT_RUN",
+      "returncode": null,
+      "log": "Missing lean on PATH"
+    },
+    {
+      "experiment": "baseline",
+      "gate": "openjml",
+      "expected": "PASS",
+      "observed": "NOT_RUN",
+      "returncode": null,
+      "log": "Missing openjml on PATH"
+    },
+    {
+      "experiment": "obvious-overbooking",
+      "gate": "java",
+      "expected": "FAIL",
+      "observed": "FAIL",
+      "returncode": 1,
+      "log": "Exception in thread \"main\" java.lang.AssertionError: Expected 0, got 1\n\tat be.devoxx.pdd.Checks.equal(Checks.java:26)\n\tat be.devoxx.pdd.Checks.policy(Checks.java:33)\n\tat be.devoxx.pdd.Checks.units(Checks.java:38)\n\tat be.devoxx.pdd.Checks.main(Checks.java:160)\n"
+    },
+    {
+      "experiment": "obvious-overbooking",
+      "gate": "lean",
+      "expected": "PASS",
+      "observed": "NOT_RUN",
+      "returncode": null,
+      "log": "Missing lean on PATH"
+    },
+    {
+      "experiment": "obvious-overbooking",
+      "gate": "openjml",
+      "expected": "FAIL",
+      "observed": "NOT_RUN",
+      "returncode": null,
+      "log": "Missing openjml on PATH"
+    },
+    {
+      "experiment": "untested-edge",
+      "gate": "java",
+      "expected": "PASS",
+      "observed": "PASS",
+      "returncode": 0,
+      "log": "PASS: unit/boundary checks (5157 transitions)\nPASS: 10000 seeded property samples (capacity <= 100000)\nPASS: application integration\nPASS: concurrency (100 contenders, 32 accepted)\nPASS: HTTP end-to-end (real loopback requests)\nPASS: concurrent HTTP E2E (40 requests, 16 accepted, 24 sold out)\n"
+    },
+    {
+      "experiment": "untested-edge",
+      "gate": "lean",
+      "expected": "PASS",
+      "observed": "NOT_RUN",
+      "returncode": null,
+      "log": "Missing lean on PATH"
+    },
+    {
+      "experiment": "untested-edge",
+      "gate": "openjml",
+      "expected": "FAIL",
+      "observed": "NOT_RUN",
+      "returncode": null,
+      "log": "Missing openjml on PATH"
+    },
+    {
+      "experiment": "reject-everyone",
+      "gate": "java",
+      "expected": "FAIL",
+      "observed": "FAIL",
+      "returncode": 1,
+      "log": "Exception in thread \"main\" java.lang.AssertionError: Expected 1, got 0\n\tat be.devoxx.pdd.Checks.equal(Checks.java:26)\n\tat be.devoxx.pdd.Checks.policy(Checks.java:33)\n\tat be.devoxx.pdd.Checks.units(Checks.java:39)\n\tat be.devoxx.pdd.Checks.main(Checks.java:160)\n"
+    },
+    {
+      "experiment": "reject-everyone",
+      "gate": "lean",
+      "expected": "PASS",
+      "observed": "NOT_RUN",
+      "returncode": null,
+      "log": "Missing lean on PATH"
+    },
+    {
+      "experiment": "reject-everyone",
+      "gate": "openjml",
+      "expected": "FAIL",
+      "observed": "NOT_RUN",
+      "returncode": null,
+      "log": "Missing openjml on PATH"
+    },
+    {
+      "experiment": "broken-model",
+      "gate": "java",
+      "expected": "PASS",
+      "observed": "PASS",
+      "returncode": 0,
+      "log": "PASS: unit/boundary checks (5157 transitions)\nPASS: 10000 seeded property samples (capacity <= 100000)\nPASS: application integration\nPASS: concurrency (100 contenders, 32 accepted)\nPASS: HTTP end-to-end (real loopback requests)\nPASS: concurrent HTTP E2E (40 requests, 16 accepted, 24 sold out)\n"
+    },
+    {
+      "experiment": "broken-model",
+      "gate": "lean",
+      "expected": "FAIL",
+      "observed": "NOT_RUN",
+      "returncode": null,
+      "log": "Missing lean on PATH"
+    },
+    {
+      "experiment": "broken-model",
+      "gate": "openjml",
+      "expected": "PASS",
+      "observed": "NOT_RUN",
+      "returncode": null,
+      "log": "Missing openjml on PATH"
+    }
+  ]
+}
