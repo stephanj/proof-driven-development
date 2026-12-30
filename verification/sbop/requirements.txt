@@ -1,0 +1,2 @@
+-r ../graph/requirements.txt
+jsonschema==4.26.0

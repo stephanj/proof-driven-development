@@ -1,0 +1,256 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Software Bill of Proofs v1",
+  "$defs": {
+    "gate": {
+      "type": "object",
+      "required": [
+        "status",
+        "log",
+        "evidence",
+        "receipt_sha256",
+        "error"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "ERROR",
+            "NOT_RUN"
+          ]
+        },
+        "log": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "receipt_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "requirement": {
+      "type": "object",
+      "required": [
+        "model_theorems",
+        "source_contracts",
+        "sampled_oracle",
+        "runtime_tests",
+        "gates"
+      ],
+      "properties": {
+        "model_theorems": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "source_contracts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "sampled_oracle": {
+          "type": "boolean"
+        },
+        "runtime_tests": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "gates": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "freeze",
+              "runtime",
+              "maven",
+              "pit",
+              "model",
+              "oracle",
+              "contracts",
+              "graph",
+              "impact",
+              "replay",
+              "mutations",
+              "experiments"
+            ]
+          },
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "required": [
+    "version",
+    "commit",
+    "run",
+    "inputs",
+    "tools",
+    "assumptions",
+    "java_lean_equivalence",
+    "secondary_kernel",
+    "impact_scope",
+    "replay_scope",
+    "requirements",
+    "gates",
+    "status"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "run": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "inputs": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    },
+    "tools": {
+      "type": "object",
+      "required": [
+        "dot",
+        "duckdb",
+        "java",
+        "jsonschema",
+        "lean",
+        "lean4checker",
+        "mvn",
+        "openjml",
+        "python"
+      ],
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true,
+      "minItems": 2
+    },
+    "java_lean_equivalence": {
+      "const": "No proof connects Java source or bytecode to Lean. The oracle samples transitions."
+    },
+    "secondary_kernel": {
+      "const": "NOT_RUN"
+    },
+    "impact_scope": {
+      "const": "WHAT_IF reserve"
+    },
+    "replay_scope": {
+      "const": "same Lean kernel"
+    },
+    "requirements": {
+      "type": "object",
+      "required": [
+        "REQ-001",
+        "REQ-002",
+        "REQ-003",
+        "REQ-004",
+        "REQ-005",
+        "REQ-006",
+        "REQ-007"
+      ],
+      "propertyNames": {
+        "enum": [
+          "REQ-001",
+          "REQ-002",
+          "REQ-003",
+          "REQ-004",
+          "REQ-005",
+          "REQ-006",
+          "REQ-007"
+        ]
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/requirement"
+      }
+    },
+    "gates": {
+      "type": "object",
+      "required": [
+        "freeze",
+        "runtime",
+        "maven",
+        "pit",
+        "model",
+        "oracle",
+        "contracts",
+        "graph",
+        "impact",
+        "replay",
+        "mutations",
+        "experiments"
+      ],
+      "propertyNames": {
+        "enum": [
+          "freeze",
+          "runtime",
+          "maven",
+          "pit",
+          "model",
+          "oracle",
+          "contracts",
+          "graph",
+          "impact",
+          "replay",
+          "mutations",
+          "experiments"
+        ]
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/gate"
+      }
+    },
+    "status": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "ERROR",
+        "NOT_RUN"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

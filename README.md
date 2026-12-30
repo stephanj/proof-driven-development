@@ -239,7 +239,7 @@ This repository uses [Backlog.md v2](https://github.com/MrLesk/Backlog.md) for t
 
 Consider the last Devoxx ticket. With 2,699 registrations and a capacity of 2,700, refusing the next reservation still respects the capacity bound (REQ-001). It violates the exact increment rule (REQ-002). The mutation lab runs that defect through the Java examples, Lean oracle and OpenJML while the proofs of the unchanged Lean model still pass.
 
-These five optional experiments run separately from the required release checks. Follow the setup links for their additional dependencies and run the commands from the repository root.
+These six optional experiments run separately from the required release checks. Follow the setup links for their additional dependencies and run the commands from the repository root.
 
 | Experiment | Command | Output (files under `reports/`) |
 | --- | --- | --- |
@@ -248,6 +248,7 @@ These five optional experiments run separately from the required release checks.
 | [Replay a fresh build](verification/replay/README.md) with the pinned lean4checker | `python3 -I scripts/check-freeze.py && python3 -I verification/replay/replay.py` | `replay/result.json` and checker logs |
 | [Run semantic mutations](verification/mutations/README.md) with Java, Lean and OpenJML | `python3 verification/mutations/run.py --require-formal` | `semantic-mutations.json` with expected and observed outcomes |
 | [Compare independent reviews](verification/reviews/README.md) with credential-free fixtures | `python3 verification/reviews/run.py` | `reviews.json` with counterexamples, reproduction commands and review comparisons |
+| [Generate the Software Bill of Proofs](verification/sbop/README.md) from a clean checkout | `python3 verification/sbop/generate.py` | `sbop/sbop.json` with receipts, logs and hashed evidence in `sbop/` |
 
 The replay runs in a separate process using Lean's own kernel. The secondary kernel status stays `NOT_RUN`. The [workflow](verification/replay/independent-formal.yml) is staged outside GitHub Actions until a human reviews and approves the change to the frozen CI configuration.
 
@@ -271,7 +272,9 @@ backlog task list --ready --plain
 backlog task flow --plain
 ```
 
-The proposed **Software Bill of Proofs (SBOP)** will link each requirement to the commit, assumptions, tool versions and checker results. It will distinguish a Lean model proof from an OpenJML source contract, a sampled oracle comparison and a runtime test. For example, REQ-004 relies on concurrency tests. A passing proof of the sequential reservation model cannot establish thread safety.
+The [**Software Bill of Proofs (SBOP)**](verification/sbop/README.md) links each requirement to the commit, assumptions, tool versions and checker results. It distinguishes a Lean model proof from an OpenJML source contract, a sampled oracle comparison and a runtime test. For example, REQ-004 relies on concurrency tests. A passing proof of the sequential reservation model cannot establish thread safety.
+
+The SBOP generator records partial results and exits nonzero unless every required gate passes. CI publication is staged with the replay workflow pending independent review.
 
 Live Codex and Claude Code reviews are opt-in. The default experiment compares synthetic responses with executable checks and records both live reviewers as `NOT_RUN`. Deterministic checks and human approval of specification changes remain part of the workflow.
 

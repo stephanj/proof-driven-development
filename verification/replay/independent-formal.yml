@@ -6,7 +6,7 @@ permissions:
 jobs:
   replay:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -41,4 +41,39 @@ jobs:
         with:
           name: lean-replay-${{ github.sha }}
           path: reports/replay/
+          if-no-files-found: error
+      # Keep the release bundle separate from the independent replay artifact.
+      - uses: actions/setup-java@v6
+        if: always() && !cancelled()
+        with:
+          distribution: temurin
+          java-version: '27'
+      - name: Provision SBOP dependencies
+        if: always() && !cancelled()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/sbop-venv"
+          "$RUNNER_TEMP/sbop-venv/bin/python" -m pip install -r verification/sbop/requirements.txt
+          echo "$RUNNER_TEMP/sbop-venv/bin" >> "$GITHUB_PATH"
+          sudo apt-get update
+          sudo apt-get install -y graphviz
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o openjml.zip https://github.com/OpenJML/OpenJML/releases/download/21.0.29/openjml-ubuntu-24.04-21.0.29.zip
+          echo '4fd633e1f555399e47bad8bbbe5ee1f4ae682dab74511ae9e4d7f0a10eeb914b  openjml.zip' | sha256sum --check
+          unzip -q openjml.zip -d openjml-dist
+          exe="$(find "$PWD/openjml-dist" -type f -name openjml -print -quit)"
+          test -x "$exe"
+          dirname "$exe" >> "$GITHUB_PATH"
+      - name: Generate and verify the Software Bill of Proofs
+        if: always() && !cancelled()
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m unittest discover -s verification/sbop
+          python3 verification/sbop/generate.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: sbop-v1-${{ github.sha }}
+          path: reports/sbop/
           if-no-files-found: error

@@ -38,6 +38,8 @@ project outputs but does not sandbox arbitrary Lean code.
 
 ## Activating CI
 
+The workflow also stages a separate [Software Bill of Proofs](../sbop/README.md) artifact. Review the additional tools and upload step before activation.
+
 This workflow is staged outside GitHub Actions because the approved freeze covers
 every file in `.github/`. An independent human reviewer must review the runner,
 tool pins and workflow before activation. In a separate reviewed change, move
