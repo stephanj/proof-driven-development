@@ -11,7 +11,7 @@ PDD is language-independent. The same SDD requirements, architecture decisions, 
 | Unit and integration tests | JUnit 5 | xUnit.net, NUnit or MSTest; ASP.NET Core integration tests |
 | Property-based tests | jqwik | [FsCheck](https://fscheck.github.io/FsCheck/) |
 | Real service and container integration | Java HTTP client / JUnit | HttpClient, ASP.NET Core test host, [Testcontainers for .NET](https://dotnet.testcontainers.org/) |
-| Browser E2E | Playwright (proposed) | [Playwright for .NET](https://playwright.dev/dotnet/) |
+| Browser E2E | Playwright (proposed) | [Playwright for .NET](https://github.com/microsoft/playwright-dotnet) |
 | Architectural constraints | ArchUnit | [TNG ArchUnitNET](https://github.com/TNG/ArchUnitNET) |
 | Mutation testing | PIT | [Stryker.NET](https://stryker-mutator.io/stryker-net/) |
 | Security scanning | OpenGrep, Gitleaks, Trivy (proposed) | Same cross-platform gates; .NET dependency vulnerability auditing |
@@ -37,7 +37,25 @@ LeanCIL offers a different implementation-level verification route than the Java
 
 The colored nodes are the supplementary PDD verification steps. C# and .NET teams retain their established software quality practices.
 
-The LeanCIL project documents extraction, proof replay, axiom checks and a `verified.json` report tied to the compiled assembly identity. Its documented setup currently pins Lean 4.35.0 and .NET SDK 11.0.100; use the versions in the chosen LeanCIL checkout, independently of this Java lab's Lean version.
+The LeanCIL project documents extraction, proof replay, axiom checks and a `verified.json` report tied to the compiled assembly identity. Pin the LeanCIL revision and use the Lean and SDK versions specified by that checkout. Compatibility with the Java lab’s Lean 4.19.0 replay has not been established.
+
+## What a .NET audit would need
+
+All .NET results here are **NOT_RUN**. This repository has no executable C#
+port, LeanCIL extraction, assembly proof, .NET CI job or .NET SBOP adapter.
+The [Java walkthrough](LAB.md#trace-req-002) supplies a comparison case.
+
+| Requirement | Proposed .NET evidence |
+| --- | --- |
+| REQ-002 | Pin the SDK, compiler options and assembly hash. Identify the exact Reserve method and check the increment property over supported CIL. Test the final seat and the maximum integer boundary. |
+| REQ-004 | Test concurrent requests against the actual inventory implementation and document its storage boundary. |
+| REQ-005 | Use HTTP integration tests for accepted and sold-out responses. Repeat the 409-to-200 defect independently of the policy. |
+
+A future adapter would need to distinguish CIL evidence from Java source
+contracts and expose unsupported instructions or missing tools explicitly.
+The [v1 record](../verification/sbop.schema.json) requires Java gates.
+Do not place a LeanCIL result in its OpenJML field or promote the
+[Java measurements](evidence/proof-audit.md) to .NET results.
 
 ## Proposed .NET hands-on experiment
 

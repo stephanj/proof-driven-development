@@ -237,6 +237,14 @@ This repository uses [Backlog.md v2](https://github.com/MrLesk/Backlog.md) for t
 
 ### Run the proof audits
 
+Follow the [credential-free walkthrough](docs/LAB.md#step-8--audit-the-last-seat)
+from REQ-002 to an offline dashboard. The lab changes Java to refuse the last
+seat, then separately changes HTTP 409 to 200 for a sold-out event. Both
+edits leave the Lean model unchanged. Compare the [measured results](docs/evidence/proof-audit.md)
+with the [evidence policy](docs/adr/0003-proof-evidence.md).
+
+![The sampled oracle compares Lean and Java. HTTP tests check the separate response path. The SBOP connects the results to a validated offline dashboard.](docs/diagrams/proof-audit.svg)
+
 Consider the last Devoxx ticket. With 2,699 registrations and a capacity of 2,700, refusing the next reservation still respects the capacity bound (REQ-001). It violates the exact increment rule (REQ-002). The mutation lab runs that defect through the Java examples, Lean oracle and OpenJML while the proofs of the unchanged Lean model still pass.
 
 These seven optional experiments run separately from the required release checks. Follow the setup links for their additional dependencies and run the commands from the repository root.

@@ -4,6 +4,8 @@ A runnable experiment asking: **can deductive verification detect a requirement 
 
 **Not the actual Devoxx registration system**, not a production-ready solution, and no regulatory-compliance guarantee.
 
+For a clean, credential-free audit from the specification to the dashboard, start at [step 8](#step-8--audit-the-last-seat).
+
 ## Step 0 — prerequisites
 
 - Java 27 JDK (the quick checks can also use Java 27's compiler module), Bash, Python 3. The checks in `scripts/java` do the same work without Python.
@@ -14,7 +16,7 @@ A runnable experiment asking: **can deductive verification detect a requirement 
 
 ## Step 1 — Freeze the requirements first
 
-Read `docs/SPEC.md` before reading code. Review and approve it, the ADR, the Lean theorem statements and JML contracts. REQ-001..003 are the mathematical domain properties; REQ-007 is covered by a JML constructor contract and a test; REQ-004..006 are application/architecture rules tested separately. The three backlog tasks describe acceptance criteria.
+Read `docs/SPEC.md` before reading code. Check the existing approval of the specification, ADRs, Lean theorem statements and JML contracts. REQ-001..003 are the mathematical domain properties; REQ-007 is covered by a JML constructor contract and a test; REQ-004..006 are application/architecture rules tested separately. The [audit roadmap](../backlog/tasks) records the current acceptance criteria.
 
 ```bash
 python3 scripts/check-freeze.py
@@ -83,7 +85,7 @@ Lean proves the Nat model of one reservation transition and, by induction, of an
 python3 scripts/experiments.py --require-formal
 ```
 
-The runner makes a fresh disposable copy per experiment, changes exactly one implementation or model expression, preserves all contracts, runs the gates and writes honest results and input hashes to `reports/experiments.json`. A nonzero exit counts as FAIL only when it is a recognised rejection; anything else is ERROR. A tool missing or failed on the baseline makes that gate unavailable as evidence. Run without `--require-formal` to explore Java-only checks, but that is not full verification.
+The runner makes a fresh disposable copy per experiment, edits the implementation, model or approved assumptions according to the fixture, runs the gates and writes honest results and input hashes to `reports/experiments.json`. A nonzero exit counts as FAIL only when it is a recognised rejection; anything else is ERROR. A tool missing or failed on the baseline makes that gate unavailable as evidence. Run without `--require-formal` to explore Java-only checks, but that is not full verification.
 
 Expected outcomes (hypotheses; inspect evidence):
 
@@ -118,9 +120,217 @@ Use these commands on a provisioned CI runner with trusted, version-recorded Mav
 
 Dependabot proposes Maven and GitHub Actions updates every Monday. The freeze ignores plain version numbers in `pom.xml` and the workflows, so these pull requests are judged by the other gates and by the person who merges them. That also means the freeze does not notice a downgrade: read the version changes before merging. Everything else in those files stays frozen, including thresholds, plugin settings, workflow steps, and any action referenced by a branch or commit instead of a version. Lean and OpenJML versions are updated by hand.
 
-## Step 8 — Evaluate, then publish
+## Step 8 — Audit the last seat
 
-Measure gate outcomes, test/mutation score, duration, and manual intervention. Commit the frozen specification and source before the experiment. Inspect counterexample logs. Publish actual observed evidence (not predicted PASS/FAIL), limitations and scope.
+Start here for a complete proof audit without AI credentials. From an existing
+clone, create a clean worktree for the revision you want to inspect. Use a
+trusted checkout because the checks run code from that commit. The commands
+below use Bash on Linux. Keep this shell open through step 11.
+
+```bash
+project=$(git rev-parse --show-toplevel)
+revision=$(git rev-parse HEAD)
+lab=$(mktemp -d)
+git worktree add --detach "$lab/project" "$revision"
+cd "$lab/project"
+git status --short
+git rev-parse HEAD
+python3 -m venv "$lab/venv"
+source "$lab/venv/bin/activate"
+python3 -m pip install -r verification/sbop/requirements.txt
+```
+
+Use Python 3.11 or later, Git, Graphviz (`dot`) and the Java, Maven, Lean
+and OpenJML tools from step 0. For the [replay](../verification/replay/README.md)
+build lean4checker at the revision below outside the project. If you already
+have this build, put its executable and the real Lean 4.19.0 binaries on
+PATH. The replay uses a temporary home directory, so an elan shim alone
+may lose its toolchain.
+
+```bash
+# One-time build if lean4checker is missing. Run from the project root.
+if ! command -v lean4checker >/dev/null; then
+  git clone https://github.com/leanprover/lean4checker.git "$lab/checker"
+  (cd "$lab/checker" &&
+    git checkout --detach e11f65c651edd58d68ba260015d2bfde5102cd7f &&
+    lake build lean4checker)
+  export PATH="$lab/checker/.lake/build/bin:$PATH"
+fi
+if command -v elan >/dev/null; then
+  export PATH="$(dirname "$(elan which lean)"):$PATH"
+fi
+java -version
+mvn -version
+lean --version
+openjml --version
+dot -V
+command -v lean4checker
+python3 scripts/check-freeze.py
+./scripts/quick-check.sh
+```
+
+Stop if the freeze rejects this checkout. Only a human can review a proposed
+change to approved inputs. Run the full release checks in step 7 before making
+a release decision. The following focused experiments help interpret them.
+
+### Trace REQ-002
+
+At 2,699 registrations and capacity 2,700, refusing the next person still
+satisfies the upper bound. [REQ-002](SPEC.md) requires exactly one increment.
+Follow its [traceability row](../verification/traceability.csv) across three
+independent questions.
+
+| Question | Evidence to inspect |
+| --- | --- |
+| What does the model guarantee? | [Lean](../verification/TicketCapacity.lean) proves `accepts_when_available` for one transition and `registered_after_attempts` for a sequence starting empty. The bounded model also has corresponding theorems. |
+| Does the implementation honor its contract? | Read the increment postcondition on [TicketPolicy.reserve](../src/main/java/be/devoxx/pdd/domain/TicketPolicy.java). OpenJML checks the source. The oracle compares sampled outputs with Lean. |
+| What does the caller see? | [REQ-005](SPEC.md) separately covers HTTP 201 and 409. [TicketServer](../src/main/java/be/devoxx/pdd/http/TicketServer.java) maps the inventory result to the response. |
+
+![The approved requirements lead to separate Lean, Java and HTTP evidence. The commit record links their outcomes to an offline dashboard and human review.](diagrams/proof-audit.svg)
+
+### Inspect dependencies and replay the proof
+
+```bash
+python3 verification/graph/proof_graph.py
+graph=reports/proof-graph/impact.tsv
+python3 verification/impact/impact.py "$graph" "$graph" reserve >reports/impact-python.txt
+java verification/impact/ProofImpact.java "$graph" "$graph" reserve >reports/impact-java.txt
+diff -u reports/impact-python.txt reports/impact-java.txt
+grep 'head REQ-' reports/impact-python.txt
+python3 -I verification/replay/replay.py
+cat reports/replay/result.json
+```
+
+The same graph on both sides asks what a change to `reserve` would affect.
+Follow `reserve → registeredAfter → registered_after_attempts`. The mapped
+paths cover REQ-001 through REQ-003. REQ-004 still needs concurrency tests.
+For two different revisions, follow the [impact guide](../verification/impact/README.md).
+Missing or incompatible graphs require full review.
+
+Replay recompiles from source, checks the approved statements and allowed
+axioms, and exercises two negative controls. Check the commit, clean state
+and both rejection flags. A successful replay uses the same Lean kernel.
+The separate kernel implementation remains `NOT_RUN`. See
+[ADR-0002](adr/0002-java-27-toolchain.md) for compatibility limits.
+
+## Step 9 — Try to falsify the implementation
+
+```bash
+python3 verification/mutations/run.py --require-formal
+python3 - <<'PY'
+import json
+from pathlib import Path
+data = json.loads(Path("reports/semantic-mutations.json").read_text())
+for row in data["outcomes"]:
+    if row["experiment"] == "refuse-last":
+        print(row["gate"], row["expected"], row["observed"])
+print("Survivors", data["survivors"], "Inconclusive", data["inconclusive"])
+PY
+```
+
+The [mutation runner](../verification/mutations/README.md) changes the Java
+condition to `capacity - registered > 1` in a temporary copy. Compare the
+Lean results with the Java boundary check, oracle and OpenJML. The model
+remains true while Java now refuses the final ticket. A recognized rejection
+is the expected result for those implementation checks. A timeout provides
+no such evidence.
+
+### Break only the HTTP response
+
+This optional control uses a disposable archive of HEAD. It changes the
+sold-out response to HTTP 200 without touching the model, Java policy,
+approved inputs or tests. The subshell succeeds only when the expected
+HTTP assertion is present after the other checks pass.
+
+```bash
+(
+  set -eu
+  demo=$(mktemp -d)
+  trap 'rm -rf "$demo"' EXIT
+  git archive HEAD | tar -x -C "$demo"
+  cd "$demo"
+  python3 - <<'PY'
+from pathlib import Path
+p = Path("src/main/java/be/devoxx/pdd/http/TicketServer.java")
+source = p.read_text()
+old = "result.accepted() ? 201 : 409"
+assert source.count(old) == 1
+p.write_text(source.replace(old, "result.accepted() ? 201 : 200"))
+PY
+  python3 scripts/check-freeze.py
+  ./scripts/verify-lean.sh
+  ./scripts/verify-jml.sh
+  if ./scripts/quick-check.sh >http.log 2>&1; then
+    echo "Unexpected acceptance" >&2
+    exit 1
+  fi
+  cat http.log
+  grep -F 'AssertionError' http.log | grep '409.*200'
+)
+```
+
+The unchanged policy can still return the correct count. Only the HTTP
+test in this sequence observes the incorrect status code. See
+[ADR-0001](adr/0001-domain-and-concurrency.md) for the single-JVM boundary.
+
+## Step 10 — Compare review findings
+
+```bash
+python3 verification/reviews/run.py
+python3 -m json.tool reports/reviews.json
+```
+
+Compare `baseline` and `refuse-last`. Inspect the counterexamples and their
+reproduction commands. Synthetic responses exercise the comparison logic.
+Both live reviewers should show `NOT_RUN` and zero attempts. The optional
+[live mode](../verification/reviews/README.md) requires provider access and
+permission to send the packet. Only a human can approve changed assumptions.
+
+## Step 11 — Validate the record and inspect the dashboard
+
+```bash
+python3 -m unittest discover -s verification/sbop
+python3 verification/sbop/generate.py
+```
+
+The [Software Bill of Proofs](../verification/sbop/README.md) reruns the
+gates in another detached worktree. It replaces `reports/sbop/`. Existing
+standalone logs and agent opinions cannot turn a failed gate into a pass.
+A nonzero result blocks release. If a partial bundle was written, inspect
+it using these commands separately, even if the previous command failed.
+
+```bash
+python3 verification/sbop/generate.py --validate reports/sbop
+```
+
+```bash
+python3 verification/sbop/dashboard.py
+```
+
+Open `reports/sbop/dashboard.html` offline. Check the commit against
+`git rev-parse HEAD`. Expand REQ-002, inspect its gates and compare its
+paths with REQ-005, which has tests only. A release-wide gate can fail
+while all mapped rows pass. The validator returns nonzero for partial
+results. The renderer accepts a valid partial record but rejects stale or
+contradictory inputs. A rendered report alone grants no approval.
+
+Keep the whole bundle in a trusted location before removing the worktree.
+Review raw logs for sensitive content. The [staged workflow](../verification/replay/independent-formal.yml)
+still requires independent human approval for activation. See
+[ADR-0003](adr/0003-proof-evidence.md) and the [measured walkthrough](evidence/proof-audit.md).
+
+When finished, copy the reports you want to keep outside the worktree.
+Use the shell where you set `project` and `lab`. Git removes the ignored
+build products and reports along with the checkout.
+
+```bash
+deactivate
+cd "$project"
+git worktree remove "$lab/project"
+```
+
+The virtual environment and optional checker checkout remain under `$lab`
+for reuse. Remove them when no longer needed.
 
 ## What was observed in the authoring workspace?
 
