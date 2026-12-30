@@ -4,6 +4,7 @@ from collections import Counter
 import hashlib
 from html import escape
 from pathlib import Path
+import re
 import sys
 
 from jsonschema import ValidationError
@@ -31,7 +32,9 @@ def log_text(folder, gate):
     path = gate["log"]
     raw = (folder / path).read_bytes()
     sbop.require(hashlib.sha256(raw).hexdigest() == gate["evidence"][path], "log changed")
-    return raw.decode("utf-8")
+    # Mask the rest of the line, including quoted values containing spaces.
+    return re.sub(r"(?im)((?:password|passwd|secret|token|api[_-]?key|authorization)[ \t]*[:=]).*$",
+                  r"\1[redacted]", raw.decode("utf-8"))
 
 
 def requirement(key, text, row, gates, impact):

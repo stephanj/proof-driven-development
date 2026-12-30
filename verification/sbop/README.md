@@ -92,6 +92,9 @@ even when all seven rows pass.
 The renderer checks the manifest, commit, evidence hashes and summary before
 writing. It removes any previous dashboard on rejection. A successful render
 means the report was generated. Read the release status for the gate outcome.
-Treat the HTML like the underlying logs when sharing it. Use the original
+The renderer masks common password, token and authorization assignments
+after checking the original log hashes. Review the report before sharing
+because other sensitive content can remain. The raw bundle retains the
+original logs. Use the original
 bundle for independent validation. The staged workflow includes the HTML
 in the SBOP artifact once approved and activated.

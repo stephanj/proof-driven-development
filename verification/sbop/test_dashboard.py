@@ -83,6 +83,15 @@ class DashboardTest(test_sbop.BundleFixture):
         with self.assertRaises(ValidationError):
             dashboard.build(self.folder)
 
+    def test_mask_credentials_after_hash_validation(self, checker):
+        log = '-Djavax.net.ssl.trustStorePassword="example value"\nAuthorization: Bearer example'
+        self.fixture(pit=(1, log))
+        html = dashboard.build(self.folder).read_text()
+        self.assertNotIn("example", html)
+        self.assertEqual(html.count("[redacted]"), 2)
+        self.assertEqual((self.folder / "pit/output.log").read_text(), log)
+        self.assertEqual(g.validate(self.folder), "ERROR")
+
     def test_reject_modified_log(self, checker):
         self.fixture()
         (self.folder / "oracle/output.log").write_text("replaced")
