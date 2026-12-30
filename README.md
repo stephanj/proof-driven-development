@@ -239,11 +239,12 @@ This repository uses [Backlog.md v2](https://github.com/MrLesk/Backlog.md) for t
 
 Consider the last Devoxx ticket. With 2,699 registrations and a capacity of 2,700, refusing the next reservation still respects the capacity bound (REQ-001). It violates the exact increment rule (REQ-002). The mutation lab runs that defect through the Java examples, Lean oracle and OpenJML while the proofs of the unchanged Lean model still pass.
 
-These three optional experiments run separately from the required release checks. Follow the setup links for their additional dependencies and run the commands from the repository root.
+These four optional experiments run separately from the required release checks. Follow the setup links for their additional dependencies and run the commands from the repository root.
 
-| Experiment | Command | Evidence under `reports/` |
+| Experiment | Command | Output (files under `reports/`) |
 | --- | --- | --- |
 | [Trace dependencies](verification/graph/README.md) with DuckDB and Graphviz | `python3 verification/graph/proof_graph.py` | `proof-graph/model.svg`, database, declarations and input hashes |
+| [Compare two proof graphs](verification/impact/README.md) or explore a change to `reserve` | `python3 verification/impact/impact.py reports/proof-graph/impact.tsv reports/proof-graph/impact.tsv reserve` | Dependency paths and affected requirement IDs on stdout |
 | [Replay a fresh build](verification/replay/README.md) with the pinned lean4checker | `python3 -I scripts/check-freeze.py && python3 -I verification/replay/replay.py` | `replay/result.json` and checker logs |
 | [Run semantic mutations](verification/mutations/README.md) with Java, Lean and OpenJML | `python3 verification/mutations/run.py --require-formal` | `semantic-mutations.json` with expected and observed outcomes |
 

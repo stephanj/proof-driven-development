@@ -37,9 +37,12 @@ run_cmd do
     if roots.contains name && kind != "theorem" then
       throwError "expected theorem: {name}"
     pending := pending ++ types ++ bodies
+    let localDecl := env.getModuleIdxFor? name == env.getModuleIdxFor? `reserve
+    -- Preserve changes to literals and proof terms even if direct dependencies stay the same.
+    let term := if localDecl then toString (hash (info.type, info.value? true)) else ""
     rows := rows.push (Json.mkObj [
       ("name", toJson name.toString), ("kind", toJson kind),
-      ("model", toJson (env.getModuleIdxFor? name == env.getModuleIdxFor? `reserve)),
+      ("model", toJson localDecl), ("term", toJson term),
       ("type", toJson (types.map Name.toString)), ("body", toJson (bodies.map Name.toString))])
   IO.FS.writeFile output (toJson rows).compress
 

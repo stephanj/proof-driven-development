@@ -10,6 +10,7 @@ import sys
 import tempfile
 
 import duckdb
+import impact_snapshot
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -107,12 +108,16 @@ def render(folder, rows, pairs, axioms, metadata):
 
 
 def main():
+    # A failed export must never leave a previous comparison input in place.
+    (OUT / "impact.tsv").unlink(missing_ok=True)
     pairs = requirements()
     pin = (ROOT / "lean-toolchain").read_text().strip()
     version = run("lean", "--version").strip()
     if not version.startswith("Lean (version " + pin.split(":v")[-1] + ","):
         raise ValueError(f"expected {pin}, got {version}")
     inputs = [MODEL, TRACE, EXPORTER, CHECKER, Path(__file__).resolve(), ROOT / "lean-toolchain"]
+    inputs += [impact_snapshot.SPEC, impact_snapshot.FREEZE, Path(impact_snapshot.__file__),
+               *sorted(impact_snapshot.JAVA.rglob("*.java"))]
     metadata = dict(commit=run("git", "rev-parse", "HEAD").strip(), pin=pin, lean=version,
                     dirty=bool(run("git", "status", "--porcelain", "--", *inputs)),
                     sha256={str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
@@ -131,8 +136,9 @@ def main():
         rows = json.loads(output.read_text())
         axioms = check_graph(rows, roots, reports)
         render(folder, rows, pairs, axioms, metadata)
+        impact_snapshot.write_snapshot(folder, rows, TRACE, metadata)
         OUT.mkdir(exist_ok=True)
-        for name in ["declarations.json", "model.svg", "proof.duckdb", "metadata.json"]:
+        for name in ["declarations.json", "model.svg", "proof.duckdb", "metadata.json", "impact.tsv"]:
             (folder / name).replace(OUT / name)
         print(f"{len(rows)} declarations, {len(roots)} theorem axiom sets checked. See {OUT}")
 

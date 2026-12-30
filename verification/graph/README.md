@@ -20,6 +20,11 @@ disagreement with any theorem's reported axioms cause a nonzero exit.
 Use the outputs only after a successful run. A failed run can leave an older
 report in place.
 
+The exporter also writes [an impact snapshot](../impact/README.md) at
+`reports/proof-graph/impact.tsv`. It clears the old snapshot before rebuilding.
+The snapshot includes fingerprints of local Lean terms, requirements, mappings
+and JML annotations so the impact readers can compare two revisions.
+
 ## Read the results
 
 Under `reports/proof-graph/`, open `model.svg` for direct dependencies between
