@@ -251,18 +251,22 @@ def record(name, folder, context, previous):
                 receipt_sha256=sha(folder / "receipt.json"))
 
 
+def aggregate(gates):
+    statuses = {gate["status"] for gate in gates.values()}
+    return next(s for s in ("ERROR", "FAIL", "NOT_RUN", "PASS") if s in statuses)
+
+
 def manifest(context, gates):
     spec = (ROOT / "docs/SPEC.md").read_text()
     assumptions = [spec.split("## Preconditions\n")[1].split("\n\n")[0].strip(),
                    spec.split("## Trust boundary\n")[1].strip()]
-    statuses = {gate["status"] for gate in gates.values()}
-    status = next(s for s in ("ERROR", "FAIL", "NOT_RUN", "PASS") if s in statuses)
+    status = aggregate(gates)
     return dict(context, version=1, status=status, gates=gates, requirements=requirements(),
                 assumptions=assumptions, java_lean_equivalence=GAP, secondary_kernel="NOT_RUN",
                 impact_scope="WHAT_IF reserve", replay_scope="same Lean kernel")
 
 
-def validate(folder):
+def validated_manifest(folder):
     data = read(folder / "sbop.json")
     Draft202012Validator(read(SCHEMA)).validate(data)
     require(data["commit"] == git("rev-parse", "HEAD") and data["inputs"] == inputs(), "stale SBOP")
@@ -272,7 +276,11 @@ def validate(folder):
     for name in COMMANDS:
         gates[name] = record(name, folder / name, context, gates)
     require(data == manifest(context, gates), "SBOP contradicts evidence")
-    return data["status"]
+    return data
+
+
+def validate(folder):
+    return validated_manifest(folder)["status"]
 
 
 def collect(work, folder, context, name, gates):

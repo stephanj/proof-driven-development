@@ -9,7 +9,7 @@ from jsonschema import ValidationError
 import generate as g
 
 
-class BundleTest(unittest.TestCase):
+class BundleFixture(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -38,6 +38,8 @@ class BundleTest(unittest.TestCase):
         g.write(self.folder / "sbop.json", data)
         return data
 
+
+class BundleTest(BundleFixture):
     @patch.object(g, "check_pass")
     def test_passing_scope(self, checker):
         data = self.fixture()

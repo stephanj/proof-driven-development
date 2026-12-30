@@ -69,3 +69,29 @@ cannot start the generator, no valid record exists and upload must fail
 for a missing bundle. Activation requires the independent human review
 described in the [replay instructions](../replay/README.md#activating-ci).
 The current GitHub workflows continue to publish their own evidence only.
+
+## Offline verification dashboard
+
+After generation, run the renderer from the same clean checkout. It accepts
+a valid partial bundle even when generation returned a nonzero gate result.
+
+```bash
+python3 verification/sbop/dashboard.py
+# Or specify a downloaded bundle directory
+python3 verification/sbop/dashboard.py /path/to/extracted-bundle
+```
+
+Open `dashboard.html` in the bundle directory. The file embeds its styles
+and escaped console logs and needs no network access or JavaScript. Expand
+any requirement to inspect the applicable tests, theorem names, contracts,
+dependency paths and linked logs. Gate counts exclude the optional second
+kernel. Each row uses the same outcome priority as the release, limited to
+that row's mapped gates. A release-wide check such as PIT can therefore fail
+even when all seven rows pass.
+
+The renderer checks the manifest, commit, evidence hashes and summary before
+writing. It removes any previous dashboard on rejection. A successful render
+means the report was generated. Read the release status for the gate outcome.
+Treat the HTML like the underlying logs when sharing it. Use the original
+bundle for independent validation. The staged workflow includes the HTML
+in the SBOP artifact once approved and activated.
