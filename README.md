@@ -235,11 +235,21 @@ PDD fits into our SDD workflow:
 
 This repository uses [Backlog.md v2](https://github.com/MrLesk/Backlog.md) for the [proof auditing roadmap](backlog/tasks). The three original `backlog/TASK-00*.md` files remain illustrative examples. Groma integration is still proposed.
 
+### Run the proof audits
+
+Consider the last Devoxx ticket. With 2,699 registrations and a capacity of 2,700, refusing the next reservation still respects the capacity bound (REQ-001). It violates the exact increment rule (REQ-002). The mutation lab runs that defect through the Java examples, Lean oracle and OpenJML while the proofs of the unchanged Lean model still pass.
+
+These three optional experiments run separately from the required release checks. Follow the setup links for their additional dependencies and run the commands from the repository root.
+
+| Experiment | Command | Evidence under `reports/` |
+| --- | --- | --- |
+| [Trace dependencies](verification/graph/README.md) with DuckDB and Graphviz | `python3 verification/graph/proof_graph.py` | `proof-graph/model.svg`, database, declarations and input hashes |
+| [Replay a fresh build](verification/replay/README.md) with the pinned lean4checker | `python3 -I scripts/check-freeze.py && python3 -I verification/replay/replay.py` | `replay/result.json` and checker logs |
+| [Run semantic mutations](verification/mutations/README.md) with Java, Lean and OpenJML | `python3 verification/mutations/run.py --require-formal` | `semantic-mutations.json` with expected and observed outcomes |
+
+The replay runs in a separate process using Lean's own kernel. The secondary kernel status stays `NOT_RUN`. The [workflow](verification/replay/independent-formal.yml) is staged outside GitHub Actions until a human reviews and approves the change to the frozen CI configuration.
+
 ### Proof auditing roadmap
-
-The eight tasks below are planned work. The existing lab checks a frozen specification, audits axioms and compares sampled Java transitions with Lean. The next experiment asks how a reviewer can tell which guarantees a change affects and inspect the evidence for the exact commit under review.
-
-For example, a policy that refuses the last ticket at 2,699 registrations out of 2,700 still satisfies the capacity bound (REQ-001). It violates the exact increment rule (REQ-002). The proposed lab will trace both requirements through the proof graph and show which check catches the refusal.
 
 | Task | Deliverable | Depends on |
 | --- | --- | --- |

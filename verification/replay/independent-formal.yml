@@ -1,0 +1,44 @@
+name: Independent Lean replay
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Check approved inputs and provision pinned tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports/replay
+          printf '{"commit":"%s","status":"ERROR","reason":"Setup incomplete","secondary_kernel":"NOT_RUN"}\n' \
+            "$GITHUB_SHA" > reports/replay/result.json
+          exec > >(tee reports/replay/setup.txt) 2>&1
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -I scripts/check-freeze.py
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o lean.tar.zst https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst
+          echo '6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe  lean.tar.zst' | sha256sum --check
+          tar --zstd -xf lean.tar.zst
+          export PATH="$RUNNER_TEMP/lean-4.19.0-linux/bin:$PATH"
+          revision=e11f65c651edd58d68ba260015d2bfde5102cd7f
+          curl -fsSL --retry 3 -o checker.tar.gz "https://codeload.github.com/leanprover/lean4checker/tar.gz/$revision"
+          echo '232175865b9e207480425051373d50d68328aa21eeaf2c1b438f2bd686a1aa85  checker.tar.gz' | sha256sum --check
+          tar -xzf checker.tar.gz
+          cd "lean4checker-$revision"
+          lake build lean4checker
+          echo "$RUNNER_TEMP/lean-4.19.0-linux/bin" >> "$GITHUB_PATH"
+          echo "$PWD/.lake/build/bin" >> "$GITHUB_PATH"
+      - name: Replay fresh object and run negative controls
+        run: python3 -I verification/replay/replay.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: lean-replay-${{ github.sha }}
+          path: reports/replay/
+          if-no-files-found: error
