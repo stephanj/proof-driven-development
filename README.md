@@ -233,7 +233,35 @@ PDD fits into our SDD workflow:
 | OpenJML | Does the Java method satisfy its source-level contracts? |
 | CI/CD | Are required gates and evidence present for this commit? |
 
-This repository contains illustrative backlog task files and an ADR. It does not claim a live backlog.md or Groma integration.
+This repository uses [Backlog.md v2](https://github.com/MrLesk/Backlog.md) for the [proof auditing roadmap](backlog/tasks). The three original `backlog/TASK-00*.md` files remain illustrative examples. Groma integration is still proposed.
+
+### Proof auditing roadmap
+
+The eight tasks below are planned work. The existing lab checks a frozen specification, audits axioms and compares sampled Java transitions with Lean. The next experiment asks how a reviewer can tell which guarantees a change affects and inspect the evidence for the exact commit under review.
+
+For example, a policy that refuses the last ticket at 2,699 registrations out of 2,700 still satisfies the capacity bound (REQ-001). It violates the exact increment rule (REQ-002). The proposed lab will trace both requirements through the proof graph and show which check catches the refusal.
+
+| Task | Deliverable | Depends on |
+| --- | --- | --- |
+| [PDD-01](backlog/tasks/pdd-01%20-%20Export-the-Lean-proof-dependency-graph.md) | Export the Lean proof dependency graph | — |
+| [PDD-02](backlog/tasks/pdd-02%20-%20Replay-Lean-proofs-in-a-clean-CI-job.md) | Replay Lean proofs in a clean CI job | — |
+| [PDD-03](backlog/tasks/pdd-03%20-%20Report-which-guarantees-a-change-affects.md) | Report which guarantees a change affects | PDD-01 |
+| [PDD-04](backlog/tasks/pdd-04%20-%20Test-whether-the-specification-captures-ticket-behaviour.md) | Test whether the specification captures ticket behaviour | — |
+| [PDD-05](backlog/tasks/pdd-05%20-%20Generate-a-Software-Bill-of-Proofs-for-each-commit.md) | Generate a Software Bill of Proofs for each commit | PDD-02, PDD-03, PDD-04 |
+| [PDD-06](backlog/tasks/pdd-06%20-%20Run-independent-Codex-and-Claude-Code-reviews.md) | Run independent Codex and Claude Code reviews | PDD-03, PDD-04 |
+| [PDD-07](backlog/tasks/pdd-07%20-%20Publish-a-requirement-level-verification-dashboard.md) | Publish a requirement-level verification dashboard | PDD-05 |
+| [PDD-08](backlog/tasks/pdd-08%20-%20Document-and-reproduce-the-proof-auditing-lab.md) | Document and reproduce the proof auditing lab | PDD-06, PDD-07 |
+
+With Backlog.md v2 installed, run these commands from the repository root.
+
+```bash
+backlog task list --ready --plain
+backlog task flow --plain
+```
+
+The proposed **Software Bill of Proofs (SBOP)** will link each requirement to the commit, assumptions, tool versions and checker results. It will distinguish a Lean model proof from an OpenJML source contract, a sampled oracle comparison and a runtime test. For example, REQ-004 relies on concurrency tests. A passing proof of the sequential reservation model cannot establish thread safety.
+
+Agent reviews will be optional. Deterministic checks and human approval of specification changes remain part of the workflow.
 
 ## 7. A new agentic engineering pattern: the Proof-Driven Builder Loop
 
